@@ -6,6 +6,7 @@ import { legs, shell } from './sprites/package-bug.ts';
 
 const speed = 36;
 const contactDistance = 15;
+const contactTolerance = 1e-6;
 
 export function createEnemy() {
   return {
@@ -30,6 +31,18 @@ export function moveEnemy(enemy: Enemy, player: Player, seconds: number) {
   enemy.x += (dx / distance) * travel;
   enemy.y += (dy / distance) * travel;
   enemy.stride = (enemy.stride + travel) % 8;
+}
+
+export function touchingPlayer(enemies: Enemy[], player: Player) {
+  for (const enemy of enemies) {
+    // Allow for rounding when pursuit stops exactly at contact.
+    if (
+      Math.hypot(enemy.x - player.x, enemy.y - player.y) <=
+      contactDistance + contactTolerance
+    )
+      return true;
+  }
+  return false;
 }
 
 export function drawEnemy(ctx: CanvasRenderingContext2D, enemy: Enemy) {

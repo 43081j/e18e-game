@@ -6,10 +6,67 @@ body {
   background: #101019;
 }
 
-canvas {
+main {
   --fit: min(100vw, 100dvh * 384 / 224);
   width: var(--fit);
   /* Keep pixels uniform whenever the viewport fits the native resolution. */
   width: min(var(--fit), max(384px, round(down, var(--fit), 384px)));
+
+  position: relative;
+  container-type: inline-size;
+}
+
+canvas {
   image-rendering: pixelated;
+  display: block;
+  width: 100%;
+}
+
+#health {
+  --health: attr(aria-valuenow type(<integer>));
+  position: absolute;
+  bottom: 0;
+  left: 4.1667%;
+  font-size: calc(100cqw / 384);
+  display: flex;
+  gap: 2em;
+  padding: 3em 4em;
+  background: #151520;
+}
+
+#health span {
+  --filled: clamp(0, var(--health) - sibling-index() + 1, 1);
+  width: 9em;
+  height: 8em;
+  background: color-mix(in srgb, #ff5555 calc(var(--filled) * 100%), #44475a);
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 8'><path d='M0 1h1V0h3v1h1V0h3v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0Z'/></svg>")
+    center / contain no-repeat;
+}
+
+dialog {
+  background: #282a36;
+  color: #f8f8f2;
+  border: 3px solid #6272a4;
+  padding: 1.5rem 2.5rem;
+  text-align: center;
+  font: bold 1rem monospace;
+}
+
+dialog::backdrop {
+  background: #101019aa;
+}
+h1 {
+  margin: 0 0 1rem;
+}
+button {
+  background: #8be9fd;
+  color: #151520;
+  border: 0;
+  padding: 0.5rem 1.25rem;
+  cursor: pointer;
+  font: inherit;
+  outline-offset: 3px;
+}
+button:hover {
+  background: #bd93f9;
 }

@@ -8,6 +8,15 @@
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
-    <canvas width="384" height="224" aria-label="Server room. Move with WASD or the arrow keys. Hold Space to fire."></canvas>
+    <main>
+      <canvas width="384" height="224" aria-label="Server room. Move with WASD or the arrow keys. Hold Space to fire."></canvas>
+      <div id="health" role="meter" aria-label="Health" aria-valuemin="0"></div>
+    </main>
+    <dialog aria-labelledby="result">
+      <h1 id="result">Game over</h1>
+      <form method="dialog">
+        <button autofocus>Restart</button>
+      </form>
+    </dialog>
   </body>
 </html>

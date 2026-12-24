@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { createPlayer, movePlayer } from './player.ts';
+import { createPlayer, movePlayer, updateHealth } from './player.ts';
 import { floor } from './room.ts';
 
 test('diagonal movement covers the same distance as straight movement', () => {
@@ -30,4 +30,24 @@ test('walls stop movement while allowing sliding', () => {
   movePlayer(player, new Set(['ArrowUp', 'ArrowLeft']), 0.1);
   expect(player.y).toBe(floor.top + 9);
   expect(player.x).toBeLessThan(x);
+});
+
+test('sustained contact takes one heart per second and stops at zero', () => {
+  const player = createPlayer();
+  updateHealth(player, true, 0);
+  expect(player.health).toBe(4);
+  updateHealth(player, true, 0.75);
+  expect(player.health).toBe(4);
+  updateHealth(player, true, 0.25);
+  expect(player.health).toBe(3);
+  for (let i = 0; i < 5; i++) updateHealth(player, true, 1);
+  expect(player.health).toBe(0);
+});
+
+test('immunity expires away from enemies without taking another hit', () => {
+  const player = createPlayer();
+  updateHealth(player, true, 0);
+  updateHealth(player, false, 1);
+  expect(player.health).toBe(4);
+  expect(player.immunity).toBe(0);
 });

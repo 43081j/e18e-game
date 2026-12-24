@@ -1,8 +1,10 @@
 import { drawSprite } from './sprites/draw.ts';
 import { floor } from './room.ts';
-import { colors } from './sprites/palette.ts';
+import { colors, damageFlash } from './sprites/palette.ts';
 import { pistolPose } from './sprites/pistol.ts';
 import { back, front, profile } from './sprites/player.ts';
+
+const immunityDuration = 1;
 
 export function createPlayer() {
   return {
@@ -10,11 +12,25 @@ export function createPlayer() {
     y: (floor.top + floor.bottom) / 2,
     facing: { x: 0, y: 1 },
     stride: 0,
+    health: 5,
+    immunity: 0,
   };
 }
 
 export type Player = ReturnType<typeof createPlayer>;
 const speed = 80;
+
+export function updateHealth(
+  player: Player,
+  touching: boolean,
+  seconds: number,
+) {
+  player.immunity = Math.max(0, player.immunity - seconds);
+  if (!touching || player.immunity > 0 || player.health === 0) return;
+
+  player.health--;
+  player.immunity = immunityDuration;
+}
 
 export function movePlayer(
   player: Player,
@@ -53,32 +69,35 @@ export function drawPlayer(ctx: CanvasRenderingContext2D, player: Player) {
   const step = Math.floor(player.stride / 4);
   const { x, y } = player.facing;
   const pose = y < 0 ? back : y > 0 ? front : profile;
+  const tint =
+    player.immunity > immunityDuration - 0.08 ? damageFlash : undefined;
   ctx.save();
+  if (player.immunity > 0 && !tint) ctx.globalAlpha = 0.6;
   ctx.translate(Math.round(player.x), Math.round(player.y));
   if (x < 0) ctx.scale(-1, 1);
   ctx.fillStyle = '#10101988';
   ctx.fillRect(-7, 5, 14, 3);
   for (const leg of [-1, 1]) {
     const foot = step === (leg === -1 ? 1 : 3) ? 3 : 5;
-    ctx.fillStyle = colors['0'];
+    ctx.fillStyle = tint ?? colors['0'];
     ctx.fillRect(leg * 2 - 2, foot, 4, 4);
-    ctx.fillStyle = colors['e'];
+    ctx.fillStyle = tint ?? colors['e'];
     ctx.fillRect(leg * 2 - 1, foot + 1, 2, 1);
-    ctx.fillStyle = colors['9'];
+    ctx.fillStyle = tint ?? colors['9'];
     ctx.fillRect(leg * 2 - 1, foot + 2, 2, 1);
   }
   ctx.translate(-7, -8 - walkingLift(player));
-  drawSprite(ctx, pose, 0, 0);
+  drawSprite(ctx, pose, 0, 0, tint);
   if (x && y) {
     // Show the projecting edge of the viewer on diagonal turns.
-    ctx.fillStyle = colors['0'];
+    ctx.fillStyle = tint ?? colors['0'];
     ctx.fillRect(10, 4, 4, 5);
-    ctx.fillStyle = colors['6'];
+    ctx.fillStyle = tint ?? colors['6'];
     ctx.fillRect(11, 5, 2, 3);
-    ctx.fillStyle = colors['8'];
+    ctx.fillStyle = tint ?? colors['8'];
     ctx.fillRect(11, 5, 2, 1);
   }
   const gun = pistolPose(player.facing);
-  drawSprite(ctx, gun.rows, 7 + gun.left, 8 + gun.top);
+  drawSprite(ctx, gun.rows, 7 + gun.left, 8 + gun.top, tint);
   ctx.restore();
 }
