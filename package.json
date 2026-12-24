@@ -1,0 +1,40 @@
+{
+  "name": "@e18e/game",
+  "version": "0.0.1",
+  "description": "A game.",
+  "files": [
+    "lib",
+    "!lib/**/*.test.js",
+    "!lib/**/*.test.d.ts"
+  ],
+  "homepage": "https://github.com/43081j/e18e-game#readme",
+  "bugs": {
+    "url": "https://github.com/43081j/e18e-game/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/43081j/e18e-game.git"
+  },
+  "license": "MIT",
+  "author": "James Garbutt (https://github.com/43081j)",
+  "type": "module",
+  "main": "lib/main.js",
+  "scripts": {
+    "build": "tsc",
+    "lint": "npm run lint:js && npm run lint:format",
+    "lint:js": "oxlint --type-aware src test",
+    "lint:format": "oxfmt --check src",
+    "format": "oxfmt --write src test",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^5.1.2",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "fsevents@2.3.3": false
+  }
+}
