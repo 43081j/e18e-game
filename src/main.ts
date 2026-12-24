@@ -1,3 +1,4 @@
+import { createEnemy, drawEnemy, moveEnemy } from './enemy.ts';
 import { createPlayer, drawPlayer, movePlayer } from './player.ts';
 import { drawRoom, drawLights } from './room.ts';
 import { createWeapon, drawShots, updateWeapon } from './weapon.ts';
@@ -12,6 +13,7 @@ if (!background) throw new Error('Offscreen Canvas 2D unavailable');
 drawRoom(background);
 
 const player = createPlayer();
+const enemy = createEnemy();
 const weapon = createWeapon();
 let firePressed = false;
 const keys = new Set<string>();
@@ -49,10 +51,12 @@ requestAnimationFrame(function frame(time) {
   const seconds = Math.min(time - previous, 50) / 1000;
   previous = time;
   movePlayer(player, keys, seconds);
+  moveEnemy(enemy, player, seconds);
   updateWeapon(weapon, player, firePressed || keys.has('Space'), seconds);
   firePressed = false;
   context.drawImage(room, 0, 0);
   drawLights(context, time);
+  drawEnemy(context, enemy);
   drawShots(context, weapon);
   drawPlayer(context, player);
   requestAnimationFrame(frame);

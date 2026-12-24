@@ -1,3 +1,4 @@
+import { drawSprite } from './sprites/draw.ts';
 import { floor } from './room.ts';
 import { colors } from './sprites/palette.ts';
 import { pistolPose } from './sprites/pistol.ts';
@@ -46,23 +47,6 @@ export function movePlayer(
 
 export function walkingLift(player: Player) {
   return Math.floor(player.stride / 4) % 2;
-}
-
-function drawSprite(
-  ctx: CanvasRenderingContext2D,
-  pose: string[],
-  left: number,
-  top: number,
-) {
-  for (let py = 0; py < pose.length; py++) {
-    const row = pose[py];
-    for (let px = 0; px < row.length; px++) {
-      const pixel = row[px];
-      if (pixel === '.') continue;
-      ctx.fillStyle = colors[pixel];
-      ctx.fillRect(left + px, top + py, 1, 1);
-    }
-  }
 }
 
 export function drawPlayer(ctx: CanvasRenderingContext2D, player: Player) {

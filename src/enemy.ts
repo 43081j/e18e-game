@@ -1,0 +1,35 @@
+import type { Player } from './player.ts';
+import { floor } from './room.ts';
+import { drawSprite } from './sprites/draw.ts';
+import { legs, shell } from './sprites/package-bug.ts';
+
+const speed = 36;
+const contactDistance = 15;
+
+export function createEnemy() {
+  return { x: floor.right - 24, y: floor.top + 24, stride: 0 };
+}
+
+type Enemy = ReturnType<typeof createEnemy>;
+
+export function moveEnemy(enemy: Enemy, player: Player, seconds: number) {
+  const dx = player.x - enemy.x;
+  const dy = player.y - enemy.y;
+  const distance = Math.hypot(dx, dy);
+  if (distance <= contactDistance) return;
+
+  const travel = Math.min(speed * seconds, distance - contactDistance);
+  enemy.x += (dx / distance) * travel;
+  enemy.y += (dy / distance) * travel;
+  enemy.stride = (enemy.stride + travel) % 8;
+}
+
+export function drawEnemy(ctx: CanvasRenderingContext2D, enemy: Enemy) {
+  const x = Math.round(enemy.x);
+  const y = Math.round(enemy.y);
+  const step = Math.floor(enemy.stride / 4);
+  ctx.fillStyle = '#10101988';
+  ctx.fillRect(x - 7, y + 4, 14, 3);
+  drawSprite(ctx, legs[step], x - 8, y + 1);
+  drawSprite(ctx, shell, x - 8, y - 9 - step);
+}

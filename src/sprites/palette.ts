@@ -18,4 +18,7 @@ export const colors: Record<string, string> = {
   f: '#8be9fd',
   g: '#6272a4',
   h: '#f8f8f2',
+  i: '#ff5555',
+  j: '#ad314d',
+  k: '#f1fa8c',
 };
