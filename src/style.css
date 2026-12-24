@@ -1,0 +1,15 @@
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: #101019;
+}
+
+canvas {
+  --fit: min(100vw, 100dvh * 384 / 224);
+  width: var(--fit);
+  /* Keep pixels uniform whenever the viewport fits the native resolution. */
+  width: min(var(--fit), max(384px, round(down, var(--fit), 384px)));
+  image-rendering: pixelated;
+}

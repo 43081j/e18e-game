@@ -2,22 +2,16 @@
   "compilerOptions": {
     "target": "es2022",
     "module": "node18",
-    "moduleResolution": "node16",
     "types": [],
-    "declaration": true,
-    "outDir": "./lib",
-    "rootDir": "./src",
+    "noEmit": true,
     "isolatedModules": true,
-    "isolatedDeclarations": false,
     "erasableSyntaxOnly": true,
     "forceConsistentCasingInFileNames": true,
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "skipLibCheck": true,
-    "sourceMap": false
+    "allowImportingTsExtensions": true
   },
-  "include": [
-    "src"
-  ]
+  "include": ["src"]
 }

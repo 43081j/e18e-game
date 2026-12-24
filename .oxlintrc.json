@@ -1,7 +1,11 @@
 {
+  "plugins": ["unicorn", "typescript", "oxc", "import"],
   "categories": {
     "correctness": "error",
     "suspicious": "warn",
     "perf": "warn"
+  },
+  "rules": {
+    "import/extensions": ["error", "ignorePackages"]
   }
 }
