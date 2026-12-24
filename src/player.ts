@@ -1,4 +1,7 @@
 import { floor } from './room.ts';
+import { colors } from './sprites/palette.ts';
+import { pistolPose } from './sprites/pistol.ts';
+import { back, front, profile } from './sprites/player.ts';
 
 export function createPlayer() {
   return {
@@ -9,7 +12,7 @@ export function createPlayer() {
   };
 }
 
-type Player = ReturnType<typeof createPlayer>;
+export type Player = ReturnType<typeof createPlayer>;
 const speed = 80;
 
 export function movePlayer(
@@ -41,77 +44,26 @@ export function movePlayer(
   player.y = nextY;
 }
 
-// Each row is 14 pixels wide. Right-facing poses mirror for the left.
-const colors: Record<string, string> = {
-  '#': '#151520',
-  h: '#613649',
-  H: '#ae5953',
-  r: '#ed895b',
-  s: '#d78060',
-  S: '#ffca98',
-  c: '#ae6c36',
-  C: '#e7a655',
-  L: '#ffda8a',
-  w: '#fff4dc',
-  p: '#993e76',
-  P: '#ff79c6',
-  v: '#7951af',
-  V: '#bd93f9',
-  b: '#44475a',
-  B: '#8be9fd',
-};
+export function walkingLift(player: Player) {
+  return Math.floor(player.stride / 4) % 2;
+}
 
-const front = [
-  '....##.###....',
-  '..##HH#rHH##..',
-  '.#hHrHHHHHhh#.',
-  '.#hhHhhHHhhh#.',
-  '.############.',
-  '.#LLLLLLLLLL#.',
-  '.#CCCwwwwCCC#.',
-  '.#CCCwCCwCCC#.',
-  '.#cccccccccc#.',
-  '..#sSSSSSSs#..',
-  '..##sSSSSs##..',
-  '.#VP#vvvv#PV#.',
-  '.#vP#VVVV#Pv#.',
-  '.#Ss#VVVV#sS#.',
-  '..##vvvvvv##..',
-];
-const profile = [
-  '....##.###....',
-  '..##HH#rHH##..',
-  '.#hHrHHHHHhh#.',
-  '.#hhHhhHHhh#..',
-  '.#hhhhhh######',
-  '.########ccLL#',
-  '.#hhSSsh#cCCC#',
-  '..#hsSSh#cCCC#',
-  '..##hhSS#cccc#',
-  '.#PP##sSSSS#..',
-  '#PppP##sSs#...',
-  '#pPPP#VV#V#...',
-  '#pBpP#vv#V#...',
-  '#pPPP#SS#v#...',
-  '.####v##vv#...',
-];
-const back = [
-  '....##.###....',
-  '..##HH#rHH##..',
-  '.#hHrHHHHHhh#.',
-  '.#hhHhhHHhhh#.',
-  '.#hhhhhhhhhh#.',
-  '.############.',
-  '.#bbbbbbbbbb#.',
-  '.#ShhhhhhhhS#.',
-  '..#hhHhhhHh#..',
-  '..##########..',
-  '.#V#PPPPPP#V#.',
-  '.#V#PppppP#V#.',
-  '.#v#pPPBPp#v#.',
-  '.#S#pPPPPp#S#.',
-  '..##pppppp##..',
-];
+function drawSprite(
+  ctx: CanvasRenderingContext2D,
+  pose: string[],
+  left: number,
+  top: number,
+) {
+  for (let py = 0; py < pose.length; py++) {
+    const row = pose[py];
+    for (let px = 0; px < row.length; px++) {
+      const pixel = row[px];
+      if (pixel === '.') continue;
+      ctx.fillStyle = colors[pixel];
+      ctx.fillRect(left + px, top + py, 1, 1);
+    }
+  }
+}
 
 export function drawPlayer(ctx: CanvasRenderingContext2D, player: Player) {
   const step = Math.floor(player.stride / 4);
@@ -124,31 +76,25 @@ export function drawPlayer(ctx: CanvasRenderingContext2D, player: Player) {
   ctx.fillRect(-7, 5, 14, 3);
   for (const leg of [-1, 1]) {
     const foot = step === (leg === -1 ? 1 : 3) ? 3 : 5;
-    ctx.fillStyle = colors['#'];
+    ctx.fillStyle = colors['0'];
     ctx.fillRect(leg * 2 - 2, foot, 4, 4);
-    ctx.fillStyle = colors.b;
+    ctx.fillStyle = colors['e'];
     ctx.fillRect(leg * 2 - 1, foot + 1, 2, 1);
-    ctx.fillStyle = colors.w;
+    ctx.fillStyle = colors['9'];
     ctx.fillRect(leg * 2 - 1, foot + 2, 2, 1);
   }
-  ctx.translate(-7, -8 - (step % 2));
-  for (let py = 0; py < pose.length; py++) {
-    const row = pose[py];
-    for (let px = 0; px < row.length; px++) {
-      const pixel = row[px];
-      if (pixel === '.') continue;
-      ctx.fillStyle = colors[pixel];
-      ctx.fillRect(px, py, 1, 1);
-    }
-  }
+  ctx.translate(-7, -8 - walkingLift(player));
+  drawSprite(ctx, pose, 0, 0);
   if (x && y) {
     // Show the projecting edge of the viewer on diagonal turns.
-    ctx.fillStyle = colors['#'];
+    ctx.fillStyle = colors['0'];
     ctx.fillRect(10, 4, 4, 5);
-    ctx.fillStyle = colors.c;
+    ctx.fillStyle = colors['6'];
     ctx.fillRect(11, 5, 2, 3);
-    ctx.fillStyle = colors.L;
+    ctx.fillStyle = colors['8'];
     ctx.fillRect(11, 5, 2, 1);
   }
+  const gun = pistolPose(player.facing);
+  drawSprite(ctx, gun.rows, 7 + gun.left, 8 + gun.top);
   ctx.restore();
 }

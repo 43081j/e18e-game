@@ -1,5 +1,6 @@
 import { createPlayer, drawPlayer, movePlayer } from './player.ts';
 import { drawRoom, drawLights } from './room.ts';
+import { createWeapon, drawShots, updateWeapon } from './weapon.ts';
 
 const canvas = document.querySelector('canvas');
 const context = canvas?.getContext('2d');
@@ -11,8 +12,11 @@ if (!background) throw new Error('Offscreen Canvas 2D unavailable');
 drawRoom(background);
 
 const player = createPlayer();
+const weapon = createWeapon();
+let firePressed = false;
 const keys = new Set<string>();
 const controls = new Set([
+  'Space',
   'KeyW',
   'KeyA',
   'KeyS',
@@ -32,17 +36,24 @@ window.addEventListener('keydown', (event) => {
     return;
   event.preventDefault();
   keys.add(event.code);
+  if (event.code === 'Space' && !event.repeat) firePressed = true;
 });
 window.addEventListener('keyup', (event) => keys.delete(event.code));
-window.addEventListener('blur', () => keys.clear());
+window.addEventListener('blur', () => {
+  keys.clear();
+  firePressed = false;
+});
 
 let previous = 0;
 requestAnimationFrame(function frame(time) {
   const seconds = Math.min(time - previous, 50) / 1000;
   previous = time;
   movePlayer(player, keys, seconds);
+  updateWeapon(weapon, player, firePressed || keys.has('Space'), seconds);
+  firePressed = false;
   context.drawImage(room, 0, 0);
   drawLights(context, time);
+  drawShots(context, weapon);
   drawPlayer(context, player);
   requestAnimationFrame(frame);
 });
