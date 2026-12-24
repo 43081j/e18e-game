@@ -1,3 +1,5 @@
+import type { Wall } from './walls.ts';
+
 export const floor = { left: 16, top: 32, right: 368, bottom: 208 };
 
 const shadow = '#151520';
@@ -9,7 +11,10 @@ const cyan = '#8be9fd';
 const glow = '#457b99';
 const racks = [32, 56, 120, 144, 216, 240, 304, 328];
 
-export function drawRoom(ctx: OffscreenCanvasRenderingContext2D): void {
+export function drawRoom(
+  ctx: OffscreenCanvasRenderingContext2D,
+  walls: readonly Wall[],
+): void {
   function box(x: number, y: number, w: number, h: number, color: string) {
     ctx.fillStyle = color;
     ctx.fillRect(x, y, w, h);
@@ -97,6 +102,23 @@ export function drawRoom(ctx: OffscreenCanvasRenderingContext2D): void {
       for (let i = 0; i < 4; i++) {
         for (let j = 0; j < 4; j++)
           box(x + 8 * i + j, y + 3 - j, 4, 1, '#ffb86c');
+      }
+    }
+  }
+
+  // Low server partitions, with a recessed vent on each panel.
+  for (const { left, top, right, bottom } of walls) {
+    box(left + 2, top + 4, right - left, bottom - top, '#10101988');
+    box(left, top, right - left, bottom - top, shadow);
+    for (let y = top; y < bottom; y += 16) {
+      for (let x = left; x < right; x += 16) {
+        box(x + 1, y + 1, 14, 14, steel);
+        box(x + 1, y + 1, 14, 2, edge);
+        box(x + 1, y + 11, 14, 4, recess);
+        box(x + 3, y + 4, 10, 6, panel);
+        for (let i = 4; i < 13; i += 2) box(x + i, y + 5, 1, 4, shadow);
+        box(x + 3, y + 12, 6, 1, edge);
+        box(x + 11, y + 12, 2, 1, '#ffb86c');
       }
     }
   }

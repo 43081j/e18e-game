@@ -1,3 +1,4 @@
+import { wallHit, noWalls, type Wall } from './walls.ts';
 import type { Enemy } from './enemy.ts';
 import { walkingLift, type Player } from './player.ts';
 import { floor } from './room.ts';
@@ -77,11 +78,17 @@ export function updateWeapon(
   seconds: number,
   target?: Target,
   enemies?: Enemy[],
+  walls: readonly Wall[] = noWalls,
 ) {
   let fresh: Shot | undefined;
   if (weapon.cooldown > 0) weapon.cooldown -= seconds;
   if (firing && weapon.cooldown <= 0) {
     fresh = fire(weapon.shots, player, target);
+    if (
+      wallHit(walls, player, fresh.x - player.x, fresh.y - player.y, 2) !==
+      Infinity
+    )
+      fresh.active = false;
     weapon.cooldown = interval + weapon.cooldown;
   } else if (!firing) {
     weapon.cooldown = Math.max(0, weapon.cooldown);
@@ -91,8 +98,9 @@ export function updateWeapon(
     if (!shot.active) continue;
     const elapsed = shot === fresh ? interval - weapon.cooldown : seconds;
     const travel = speed * elapsed;
+    const impact = wallHit(walls, shot, shot.dx * travel, shot.dy * travel, 2);
     if (enemies) {
-      const index = firstHit(shot, travel, enemies);
+      const index = firstHit(shot, travel * Math.min(1, impact), enemies);
       if (index !== -1) {
         shot.active = false;
         const enemy = enemies[index];
@@ -101,6 +109,10 @@ export function updateWeapon(
         if (enemy.health === 0) enemies.splice(index, 1);
         continue;
       }
+    }
+    if (impact !== Infinity) {
+      shot.active = false;
+      continue;
     }
     shot.x += shot.dx * travel;
     shot.y += shot.dy * travel;

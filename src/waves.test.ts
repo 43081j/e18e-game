@@ -14,7 +14,7 @@ test('clearing a wave gives a break and the next wave staggers its enemies', () 
   expect(wave.cleared).toBe(true);
   updateWave(wave, player, 60);
   expect(wave.enemies).toHaveLength(0);
-  nextWave(wave);
+  nextWave(wave, player);
   updateWave(wave, player, 0);
   expect(wave.number).toBe(2);
   expect(wave.enemies).toHaveLength(1);

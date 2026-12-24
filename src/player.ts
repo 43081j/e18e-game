@@ -1,3 +1,4 @@
+import { slide, noWalls, type Wall } from './walls.ts';
 import { drawSprite } from './sprites/draw.ts';
 import { floor } from './room.ts';
 import { colors, damageFlash } from './sprites/palette.ts';
@@ -36,6 +37,7 @@ export function movePlayer(
   player: Player,
   keys: ReadonlySet<string>,
   seconds: number,
+  walls: readonly Wall[] = noWalls,
 ) {
   const dx =
     Number(keys.has('KeyD') || keys.has('ArrowRight')) -
@@ -55,10 +57,11 @@ export function movePlayer(
   const y = player.y + player.facing.y * speed * seconds;
   const nextX = Math.max(floor.left + 7, Math.min(floor.right - 7, x));
   const nextY = Math.max(floor.top + 9, Math.min(floor.bottom - 9, y));
-  const distance = Math.hypot(nextX - player.x, nextY - player.y);
+  const oldX = player.x;
+  const oldY = player.y;
+  slide(player, nextX, nextY, walls);
+  const distance = Math.hypot(player.x - oldX, player.y - oldY);
   player.stride = distance ? (player.stride + distance) % 16 : 0;
-  player.x = nextX;
-  player.y = nextY;
 }
 
 export function walkingLift(player: Player) {

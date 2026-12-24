@@ -1,3 +1,4 @@
+import { createRoutes, nextLayout } from './walls.ts';
 import { createEnemy, type Enemy } from './enemy.ts';
 import type { Player } from './player.ts';
 import { floor } from './room.ts';
@@ -21,6 +22,7 @@ const entrances = [
 export function createWave() {
   return {
     number: 1,
+    routes: createRoutes(),
     pending: 1,
     delay: 0,
     get cleared() {
@@ -45,8 +47,9 @@ function spawn(wave: Wave, player: Player) {
   }
 }
 
-export function nextWave(wave: Wave) {
+export function nextWave(wave: Wave, player: Player) {
   if (!wave.cleared) return;
+  wave.routes = createRoutes(nextLayout(wave.routes.walls, player));
   wave.number++;
   wave.pending = wave.number;
   wave.delay = 0;

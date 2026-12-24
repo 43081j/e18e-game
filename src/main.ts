@@ -8,6 +8,7 @@ import {
 import { clearWave, createRewards, recordKills } from './rewards.ts';
 import { drawRoom, drawLights } from './room.ts';
 import { nearestTarget } from './targeting.ts';
+import { updateRoutes } from './walls.ts';
 import { createWave, nextWave, updateWave } from './waves.ts';
 import { createWeapon, drawShots, updateWeapon } from './weapon.ts';
 
@@ -18,7 +19,6 @@ if (!canvas || !context) throw new Error('Canvas 2D unavailable');
 const room = new OffscreenCanvas(canvas.width, canvas.height);
 const background = room.getContext('2d');
 if (!background) throw new Error('Offscreen Canvas 2D unavailable');
-drawRoom(background);
 
 const health = document.querySelector<HTMLElement>('#health')!;
 const gameOver = document.querySelector<HTMLDialogElement>('#game-over')!;
@@ -46,9 +46,10 @@ function showBalance() {
 showBalance();
 
 const waveLabel = document.querySelector('#wave')!;
-function showWave() {
+const showWave = () => {
+  drawRoom(background, wave.routes.walls);
   waveLabel.textContent = `Wave ${wave.number}`;
-}
+};
 showWave();
 let weapon = createWeapon();
 
@@ -102,7 +103,7 @@ window.addEventListener('blur', () => {
 let previous: number | undefined;
 rewardsDialog.addEventListener('cancel', (event) => event.preventDefault());
 rewardsDialog.addEventListener('close', () => {
-  nextWave(wave);
+  nextWave(wave, player);
   showWave();
   weapon.shots.length = 0;
   weapon.cooldown = 0;
@@ -125,15 +126,18 @@ gameOver.addEventListener('close', () => {
 const frame: FrameRequestCallback = (time) => {
   const seconds = Math.min(time - (previous ?? time), 50) / 1000;
   previous = time;
-  movePlayer(player, keys, seconds);
+  const { routes } = wave;
+  const { walls } = routes;
+  movePlayer(player, keys, seconds, walls);
+  updateRoutes(routes, player);
   updateWave(wave, player, seconds);
   rewards.elapsed += seconds;
   const { enemies } = wave;
-  for (const enemy of enemies) moveEnemy(enemy, player, seconds);
+  for (const enemy of enemies) moveEnemy(enemy, player, seconds, routes);
   const firing = firePressed || keys.has('Space');
-  const target = firing ? nearestTarget(player, enemies) : undefined;
+  const target = firing ? nearestTarget(player, enemies, walls) : undefined;
   const living = enemies.length;
-  updateWeapon(weapon, player, firing, seconds, target, enemies);
+  updateWeapon(weapon, player, firing, seconds, target, enemies, walls);
   if (living !== enemies.length) {
     recordKills(rewards, living - enemies.length);
     showBalance();

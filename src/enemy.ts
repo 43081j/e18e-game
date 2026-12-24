@@ -1,3 +1,4 @@
+import { waypoint, type Routes } from './walls.ts';
 import type { Player } from './player.ts';
 import { floor } from './room.ts';
 import { damageFlash } from './sprites/palette.ts';
@@ -20,16 +21,28 @@ export function createEnemy(x = floor.right - 24, y = floor.top + 24) {
 
 export type Enemy = ReturnType<typeof createEnemy>;
 
-export function moveEnemy(enemy: Enemy, player: Player, seconds: number) {
+export function moveEnemy(
+  enemy: Enemy,
+  player: Player,
+  seconds: number,
+  routes?: Routes,
+) {
   enemy.flash = Math.max(0, enemy.flash - seconds);
-  const dx = player.x - enemy.x;
-  const dy = player.y - enemy.y;
+  const target = routes ? waypoint(routes, enemy, player) : player;
+  const dx = target.x - enemy.x;
+  const dy = target.y - enemy.y;
+  const stop = target === player ? contactDistance : 0;
   const distance = Math.hypot(dx, dy);
-  if (distance <= contactDistance) return;
+  if (distance <= stop) return;
 
-  const travel = Math.min(speed * seconds, distance - contactDistance);
-  enemy.x += (dx / distance) * travel;
-  enemy.y += (dy / distance) * travel;
+  const travel = Math.min(speed * seconds, distance - stop);
+  if (travel === distance) {
+    enemy.x = target.x;
+    enemy.y = target.y;
+  } else {
+    enemy.x += (dx / distance) * travel;
+    enemy.y += (dy / distance) * travel;
+  }
   enemy.stride = (enemy.stride + travel) % 8;
 }
 
