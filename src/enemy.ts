@@ -1,5 +1,6 @@
 import type { Player } from './player.ts';
 import { floor } from './room.ts';
+import { damageFlash } from './sprites/palette.ts';
 import { drawSprite } from './sprites/draw.ts';
 import { legs, shell } from './sprites/package-bug.ts';
 
@@ -7,12 +8,19 @@ const speed = 36;
 const contactDistance = 15;
 
 export function createEnemy() {
-  return { x: floor.right - 24, y: floor.top + 24, stride: 0 };
+  return {
+    x: floor.right - 24,
+    y: floor.top + 24,
+    stride: 0,
+    health: 3,
+    flash: 0,
+  };
 }
 
-type Enemy = ReturnType<typeof createEnemy>;
+export type Enemy = ReturnType<typeof createEnemy>;
 
 export function moveEnemy(enemy: Enemy, player: Player, seconds: number) {
+  enemy.flash = Math.max(0, enemy.flash - seconds);
   const dx = player.x - enemy.x;
   const dy = player.y - enemy.y;
   const distance = Math.hypot(dx, dy);
@@ -30,6 +38,7 @@ export function drawEnemy(ctx: CanvasRenderingContext2D, enemy: Enemy) {
   const step = Math.floor(enemy.stride / 4);
   ctx.fillStyle = '#10101988';
   ctx.fillRect(x - 7, y + 4, 14, 3);
-  drawSprite(ctx, legs[step], x - 8, y + 1);
-  drawSprite(ctx, shell, x - 8, y - 9 - step);
+  const tint = enemy.flash > 0 ? damageFlash : undefined;
+  drawSprite(ctx, legs[step], x - 8, y + 1, tint);
+  drawSprite(ctx, shell, x - 8, y - 9 - step, tint);
 }

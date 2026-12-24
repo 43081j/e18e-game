@@ -1,5 +1,7 @@
+import type { Enemy } from './enemy.ts';
 import { walkingLift, type Player } from './player.ts';
 import { floor } from './room.ts';
+import { colors } from './sprites/palette.ts';
 import { pistolPose } from './sprites/pistol.ts';
 import type { Target } from './targeting.ts';
 
@@ -21,7 +23,7 @@ export function createWeapon() {
 type Weapon = ReturnType<typeof createWeapon>;
 
 function fire(shots: Shot[], player: Player, target?: Target) {
-  // Reuse slots once their shots have left the room.
+  // Reuse slots after a hit or wall impact.
   let i = 0;
   while (i < shots.length && shots[i].active) i++;
   const shot = (shots[i] ??= { active: false, x: 0, y: 0, dx: 0, dy: 0 });
@@ -43,12 +45,38 @@ function fire(shots: Shot[], player: Player, target?: Target) {
   return shot;
 }
 
+// Sweep the shot along its unit direction, including hits at the muzzle.
+function firstHit(shot: Shot, travel: number, enemies: Enemy[]) {
+  const radius = 7 + 2; // Package body plus projectile radius.
+  let first = -1;
+  let closest = Infinity;
+  for (let i = 0; i < enemies.length; i++) {
+    const x = enemies[i].x - shot.x;
+    const y = enemies[i].y - shot.y;
+    const along = x * shot.dx + y * shot.dy;
+    if (along < -radius || along > travel + radius) continue;
+    const across = x * shot.dy - y * shot.dx;
+    if (Math.abs(across) > radius) continue;
+
+    // The path enters and exits the circle this far either side of its centre.
+    const halfChord = Math.sqrt(radius * radius - across * across);
+    if (along + halfChord < 0) continue;
+    const entry = Math.max(0, along - halfChord);
+    if (entry <= travel && entry < closest) {
+      closest = entry;
+      first = i;
+    }
+  }
+  return first;
+}
+
 export function updateWeapon(
   weapon: Weapon,
   player: Player,
   firing: boolean,
   seconds: number,
   target?: Target,
+  enemies?: Enemy[],
 ) {
   let fresh: Shot | undefined;
   if (weapon.cooldown > 0) weapon.cooldown -= seconds;
@@ -62,8 +90,20 @@ export function updateWeapon(
   for (const shot of weapon.shots) {
     if (!shot.active) continue;
     const elapsed = shot === fresh ? interval - weapon.cooldown : seconds;
-    shot.x += shot.dx * speed * elapsed;
-    shot.y += shot.dy * speed * elapsed;
+    const travel = speed * elapsed;
+    if (enemies) {
+      const index = firstHit(shot, travel, enemies);
+      if (index !== -1) {
+        shot.active = false;
+        const enemy = enemies[index];
+        enemy.health--;
+        enemy.flash = 0.08;
+        if (enemy.health === 0) enemies.splice(index, 1);
+        continue;
+      }
+    }
+    shot.x += shot.dx * travel;
+    shot.y += shot.dy * travel;
     shot.active =
       shot.x >= floor.left + 2 &&
       shot.x <= floor.right - 3 &&
@@ -87,7 +127,7 @@ export function drawShots(ctx: CanvasRenderingContext2D, weapon: Weapon) {
     ctx.fillStyle = '#8be9fd';
     ctx.fillRect(x - 2, y - 1, 5, 3);
     ctx.fillRect(x - 1, y - 2, 3, 5);
-    ctx.fillStyle = '#f8f8f2';
+    ctx.fillStyle = colors['h'];
     ctx.fillRect(x - 1, y - 1, 3, 3);
   }
 }

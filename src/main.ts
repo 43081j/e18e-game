@@ -55,7 +55,7 @@ requestAnimationFrame(function frame(time) {
   for (const enemy of enemies) moveEnemy(enemy, player, seconds);
   const firing = firePressed || keys.has('Space');
   const target = firing ? nearestTarget(player, enemies) : undefined;
-  updateWeapon(weapon, player, firing, seconds, target);
+  updateWeapon(weapon, player, firing, seconds, target, enemies);
   firePressed = false;
   context.drawImage(room, 0, 0);
   drawLights(context, time);

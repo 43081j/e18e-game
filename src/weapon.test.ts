@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { createEnemy } from './enemy.ts';
 import { createPlayer, movePlayer } from './player.ts';
 import { createWeapon, updateWeapon } from './weapon.ts';
 
@@ -65,4 +66,34 @@ test('a target exactly on the muzzle leaves the shot moving straight ahead', () 
   const next = createWeapon();
   updateWeapon(next, player, true, 0, muzzle);
   expect(next.shots[0]).toMatchObject({ dx: 0, dy: 1, active: true });
+});
+
+test('three muzzle hits remove the enemy and consume each shot', () => {
+  const player = createPlayer();
+  const weapon = createWeapon();
+  const enemy = { ...createEnemy(), x: player.x, y: player.y + 15 };
+  const enemies = [enemy];
+  for (let remaining = 2; remaining >= 0; remaining--) {
+    updateWeapon(weapon, player, true, 0, enemy, enemies);
+    expect(enemy.health).toBe(remaining);
+    expect(weapon.shots[0].active).toBe(false);
+    expect(enemies.length).toBe(remaining ? 1 : 0);
+    updateWeapon(weapon, player, false, 0.21, undefined, enemies);
+  }
+});
+
+test('a fast shot hits the first body along its path and preserves survivor order', () => {
+  const player = createPlayer();
+  const weapon = createWeapon();
+  updateWeapon(weapon, player, true, 0);
+  const { x, y } = weapon.shots[0];
+  const far = { ...createEnemy(), x, y: y + 32 };
+  const near = { ...createEnemy(), x, y: y + 15, health: 1 };
+  const miss = { ...createEnemy(), x: x + 10, y: y + 10 };
+  const enemies = [far, near, miss];
+  updateWeapon(weapon, player, false, 0.2, undefined, enemies);
+  expect(enemies).toEqual([far, miss]);
+  expect(weapon.shots[0].active).toBe(false);
+  expect(far.health).toBe(3);
+  expect(miss.health).toBe(3);
 });
