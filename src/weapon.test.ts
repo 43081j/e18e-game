@@ -40,3 +40,29 @@ test('tapping respects cooldown and expired shots are reused', () => {
   expect(weapon.shots[0]).toBe(shot);
   expect(shot.active).toBe(true);
 });
+
+test('aims from the muzzle and keeps the original trajectory when the target moves', () => {
+  const player = createPlayer();
+  const weapon = createWeapon();
+  const target = { x: player.x - 30, y: player.y + 60 };
+  updateWeapon(weapon, player, true, 0, target);
+  const shot = weapon.shots[0];
+  const dx = target.x - shot.x;
+  const dy = target.y - shot.y;
+  const distance = Math.hypot(dx, dy);
+  target.x += 60;
+  updateWeapon(weapon, player, true, 0.05, target);
+  expect(shot.dx).toBeCloseTo(dx / distance);
+  expect(shot.dy).toBeCloseTo(dy / distance);
+  expect(player.facing).toEqual({ x: 0, y: 1 });
+});
+
+test('a target exactly on the muzzle leaves the shot moving straight ahead', () => {
+  const player = createPlayer();
+  const weapon = createWeapon();
+  updateWeapon(weapon, player, true, 0);
+  const muzzle = weapon.shots[0];
+  const next = createWeapon();
+  updateWeapon(next, player, true, 0, muzzle);
+  expect(next.shots[0]).toMatchObject({ dx: 0, dy: 1, active: true });
+});

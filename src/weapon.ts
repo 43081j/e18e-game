@@ -1,6 +1,7 @@
 import { walkingLift, type Player } from './player.ts';
 import { floor } from './room.ts';
 import { pistolPose } from './sprites/pistol.ts';
+import type { Target } from './targeting.ts';
 
 const speed = 220;
 const interval = 0.2;
@@ -19,7 +20,7 @@ export function createWeapon() {
 
 type Weapon = ReturnType<typeof createWeapon>;
 
-function fire(shots: Shot[], player: Player) {
+function fire(shots: Shot[], player: Player, target?: Target) {
   // Reuse slots once their shots have left the room.
   let i = 0;
   while (i < shots.length && shots[i].active) i++;
@@ -30,6 +31,15 @@ function fire(shots: Shot[], player: Player) {
   const gun = pistolPose(player.facing);
   shot.x = player.x + (shot.dx < 0 ? -gun.muzzleX - 1 : gun.muzzleX);
   shot.y = player.y + gun.muzzleY - walkingLift(player);
+  if (target) {
+    const dx = target.x - shot.x;
+    const dy = target.y - shot.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance > 0) {
+      shot.dx = dx / distance;
+      shot.dy = dy / distance;
+    }
+  }
   return shot;
 }
 
@@ -38,11 +48,12 @@ export function updateWeapon(
   player: Player,
   firing: boolean,
   seconds: number,
+  target?: Target,
 ) {
   let fresh: Shot | undefined;
   if (weapon.cooldown > 0) weapon.cooldown -= seconds;
   if (firing && weapon.cooldown <= 0) {
-    fresh = fire(weapon.shots, player);
+    fresh = fire(weapon.shots, player, target);
     weapon.cooldown = interval + weapon.cooldown;
   } else if (!firing) {
     weapon.cooldown = Math.max(0, weapon.cooldown);

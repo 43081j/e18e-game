@@ -1,6 +1,7 @@
 import { createEnemy, drawEnemy, moveEnemy } from './enemy.ts';
 import { createPlayer, drawPlayer, movePlayer } from './player.ts';
 import { drawRoom, drawLights } from './room.ts';
+import { nearestTarget } from './targeting.ts';
 import { createWeapon, drawShots, updateWeapon } from './weapon.ts';
 
 const canvas = document.querySelector('canvas');
@@ -13,7 +14,7 @@ if (!background) throw new Error('Offscreen Canvas 2D unavailable');
 drawRoom(background);
 
 const player = createPlayer();
-const enemy = createEnemy();
+const enemies = [createEnemy()];
 const weapon = createWeapon();
 let firePressed = false;
 const keys = new Set<string>();
@@ -51,12 +52,14 @@ requestAnimationFrame(function frame(time) {
   const seconds = Math.min(time - previous, 50) / 1000;
   previous = time;
   movePlayer(player, keys, seconds);
-  moveEnemy(enemy, player, seconds);
-  updateWeapon(weapon, player, firePressed || keys.has('Space'), seconds);
+  for (const enemy of enemies) moveEnemy(enemy, player, seconds);
+  const firing = firePressed || keys.has('Space');
+  const target = firing ? nearestTarget(player, enemies) : undefined;
+  updateWeapon(weapon, player, firing, seconds, target);
   firePressed = false;
   context.drawImage(room, 0, 0);
   drawLights(context, time);
-  drawEnemy(context, enemy);
+  for (const enemy of enemies) drawEnemy(context, enemy);
   drawShots(context, weapon);
   drawPlayer(context, player);
   requestAnimationFrame(frame);
