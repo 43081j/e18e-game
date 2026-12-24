@@ -1,3 +1,5 @@
+export const floor = { left: 16, top: 32, right: 368, bottom: 208 };
+
 const shadow = '#151520';
 const steel = '#44475a';
 const edge = '#6272a4';
@@ -7,7 +9,7 @@ const cyan = '#8be9fd';
 const glow = '#457b99';
 const racks = [32, 56, 120, 144, 216, 240, 304, 328];
 
-export function drawRoom(ctx: CanvasRenderingContext2D): void {
+export function drawRoom(ctx: OffscreenCanvasRenderingContext2D): void {
   function box(x: number, y: number, w: number, h: number, color: string) {
     ctx.fillStyle = color;
     ctx.fillRect(x, y, w, h);
@@ -103,10 +105,11 @@ export function drawRoom(ctx: CanvasRenderingContext2D): void {
 // Only the LEDs change between frames.
 export function drawLights(ctx: CanvasRenderingContext2D, time: number): void {
   const tick = Math.floor(time / 240);
-  racks.forEach((x, i) => {
+  for (let i = 0; i < racks.length; i++) {
+    const x = racks[i];
     for (let row = 0; row < 4; row++) {
       ctx.fillStyle = (tick + i * 3 + row * 2) % 7 < 2 ? '#bd93f9' : recess;
       ctx.fillRect(x + 16, 8 + row * 6, 2, 1);
     }
-  });
+  }
 }
