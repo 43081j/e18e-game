@@ -1,4 +1,4 @@
-import { createEnemy, drawEnemy, moveEnemy, touchingPlayer } from './enemy.ts';
+import { drawEnemy, moveEnemy, touchingPlayer } from './enemy.ts';
 import {
   createPlayer,
   drawPlayer,
@@ -7,6 +7,7 @@ import {
 } from './player.ts';
 import { drawRoom, drawLights } from './room.ts';
 import { nearestTarget } from './targeting.ts';
+import { createWave, updateWave } from './waves.ts';
 import { createWeapon, drawShots, updateWeapon } from './weapon.ts';
 
 const canvas = document.querySelector('canvas');
@@ -21,7 +22,12 @@ drawRoom(background);
 const health = document.querySelector<HTMLElement>('#health')!;
 const gameOver = document.querySelector('dialog')!;
 let player = createPlayer();
-const enemies = [createEnemy()];
+let wave = createWave();
+const waveLabel = document.querySelector('#wave')!;
+function showWave() {
+  waveLabel.textContent = `Wave ${wave.number}${wave.cleared ? ' clear' : ''}`;
+}
+showWave();
 let weapon = createWeapon();
 
 health.setAttribute('aria-valuemax', String(player.health));
@@ -70,8 +76,8 @@ window.addEventListener('blur', () => {
 let previous: number | undefined;
 gameOver.addEventListener('close', () => {
   player = createPlayer();
-  enemies.length = 0;
-  enemies.push(createEnemy());
+  wave = createWave();
+  showWave();
   weapon = createWeapon();
   showHealth();
   previous = undefined;
@@ -82,6 +88,10 @@ const frame: FrameRequestCallback = (time) => {
   const seconds = Math.min(time - (previous ?? time), 50) / 1000;
   previous = time;
   movePlayer(player, keys, seconds);
+  const wasCleared = wave.cleared;
+  updateWave(wave, player, seconds);
+  if (wave.cleared !== wasCleared) showWave();
+  const { enemies } = wave;
   for (const enemy of enemies) moveEnemy(enemy, player, seconds);
   const firing = firePressed || keys.has('Space');
   const target = firing ? nearestTarget(player, enemies) : undefined;

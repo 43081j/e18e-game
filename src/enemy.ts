@@ -8,10 +8,10 @@ const speed = 36;
 const contactDistance = 15;
 const contactTolerance = 1e-6;
 
-export function createEnemy() {
+export function createEnemy(x = floor.right - 24, y = floor.top + 24) {
   return {
-    x: floor.right - 24,
-    y: floor.top + 24,
+    x,
+    y,
     stride: 0,
     health: 3,
     flash: 0,

@@ -22,16 +22,29 @@ canvas {
   width: 100%;
 }
 
-#health {
-  --health: attr(aria-valuenow type(<integer>));
+#health,
+#wave {
+  --pixel: calc(100cqw / 384);
   position: absolute;
   bottom: 0;
-  left: 4.1667%;
-  font-size: calc(100cqw / 384);
+  background: #151520;
+}
+
+#health {
+  --health: attr(aria-valuenow type(<integer>));
+  left: calc(16 * var(--pixel));
+  font-size: var(--pixel);
   display: flex;
   gap: 2em;
   padding: 3em 4em;
-  background: #151520;
+}
+
+#wave {
+  right: calc(16 * var(--pixel));
+  padding-inline: 0.6em;
+  font: bold calc(9 * var(--pixel)) / calc(14 * var(--pixel)) monospace;
+  text-transform: uppercase;
+  color: #8be9fd;
 }
 
 #health span {
