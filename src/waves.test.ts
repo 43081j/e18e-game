@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { createPlayer } from './player.ts';
-import { createWave, updateWave } from './waves.ts';
+import { createWave, nextWave, updateWave } from './waves.ts';
 
 test('clearing a wave gives a break and the next wave staggers its enemies', () => {
   const wave = createWave();
@@ -12,9 +12,10 @@ test('clearing a wave gives a break and the next wave staggers its enemies', () 
   wave.enemies.pop();
   updateWave(wave, player, 0);
   expect(wave.cleared).toBe(true);
-  updateWave(wave, player, 1);
+  updateWave(wave, player, 60);
   expect(wave.enemies).toHaveLength(0);
-  updateWave(wave, player, 1);
+  nextWave(wave);
+  updateWave(wave, player, 0);
   expect(wave.number).toBe(2);
   expect(wave.enemies).toHaveLength(1);
   wave.enemies.pop();

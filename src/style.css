@@ -23,7 +23,7 @@ canvas {
 }
 
 #health,
-#wave {
+main output {
   --pixel: calc(100cqw / 384);
   position: absolute;
   bottom: 0;
@@ -39,12 +39,22 @@ canvas {
   padding: 3em 4em;
 }
 
-#wave {
-  right: calc(16 * var(--pixel));
+main output {
   padding-inline: 0.6em;
   font: bold calc(9 * var(--pixel)) / calc(14 * var(--pixel)) monospace;
   text-transform: uppercase;
   color: #8be9fd;
+}
+
+#wave {
+  right: calc(16 * var(--pixel));
+}
+
+#balance {
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  color: #f1fa8c;
 }
 
 #health span {
@@ -82,4 +92,44 @@ button {
 }
 button:hover {
   background: #bd93f9;
+}
+
+#rewards {
+  padding: clamp(1rem, 4dvh, 2rem);
+  width: min(20rem, 75vw);
+  font-size: clamp(0.85rem, 3.5dvh, 1rem);
+  box-shadow: 6px 6px #151520;
+}
+
+#rewards h1 {
+  color: #8be9fd;
+  font-size: 1.5em;
+  text-transform: uppercase;
+}
+
+#rewards dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: 0.5em;
+  text-align: left;
+}
+
+#rewards dd {
+  margin: 0;
+  text-align: right;
+  color: #50fa7b;
+}
+
+#rewards dd:nth-last-child(3),
+#rewards dt:nth-last-child(4) {
+  border-top: 2px solid #6272a4;
+  padding-top: 0.6em;
+}
+
+#rewards dl > :nth-last-child(-n + 2) {
+  color: #f1fa8c;
+}
+
+#rewards button {
+  width: 100%;
 }

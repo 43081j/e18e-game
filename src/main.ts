@@ -5,9 +5,10 @@ import {
   movePlayer,
   updateHealth,
 } from './player.ts';
+import { clearWave, createRewards, recordKills } from './rewards.ts';
 import { drawRoom, drawLights } from './room.ts';
 import { nearestTarget } from './targeting.ts';
-import { createWave, updateWave } from './waves.ts';
+import { createWave, nextWave, updateWave } from './waves.ts';
 import { createWeapon, drawShots, updateWeapon } from './weapon.ts';
 
 const canvas = document.querySelector('canvas');
@@ -20,12 +21,33 @@ if (!background) throw new Error('Offscreen Canvas 2D unavailable');
 drawRoom(background);
 
 const health = document.querySelector<HTMLElement>('#health')!;
-const gameOver = document.querySelector('dialog')!;
+const gameOver = document.querySelector<HTMLDialogElement>('#game-over')!;
 let player = createPlayer();
 let wave = createWave();
+let rewards = createRewards();
+const balance = document.querySelector('#balance')!;
+const rewardsDialog = document.querySelector<HTMLDialogElement>('#rewards')!;
+
+function showRewards() {
+  const summary = clearWave(rewards, wave.number);
+  showBalance();
+  rewardsDialog.querySelector('h1')!.textContent = `Wave ${wave.number} clear`;
+  for (const [key, amount] of Object.entries(summary)) {
+    const value = rewardsDialog.querySelector(`#${key}`)!;
+    value.textContent = amount ? `${amount} KB` : '—';
+  }
+  rewardsDialog.querySelector('#funds')!.textContent = `${rewards.balance} KB`;
+  rewardsDialog.showModal();
+}
+
+function showBalance() {
+  balance.textContent = `${rewards.balance} KB saved`;
+}
+showBalance();
+
 const waveLabel = document.querySelector('#wave')!;
 function showWave() {
-  waveLabel.textContent = `Wave ${wave.number}${wave.cleared ? ' clear' : ''}`;
+  waveLabel.textContent = `Wave ${wave.number}`;
 }
 showWave();
 let weapon = createWeapon();
@@ -54,8 +76,12 @@ const controls = new Set([
   'ArrowRight',
 ]);
 window.addEventListener('keydown', (event) => {
+  if (rewardsDialog.open || gameOver.open) {
+    // Holding fire through a clear must not activate the focused button.
+    if (event.code === 'Space' && event.repeat) event.preventDefault();
+    return;
+  }
   if (
-    gameOver.open ||
     !controls.has(event.code) ||
     event.metaKey ||
     event.ctrlKey ||
@@ -74,9 +100,21 @@ window.addEventListener('blur', () => {
 });
 
 let previous: number | undefined;
+rewardsDialog.addEventListener('cancel', (event) => event.preventDefault());
+rewardsDialog.addEventListener('close', () => {
+  nextWave(wave);
+  showWave();
+  weapon.shots.length = 0;
+  weapon.cooldown = 0;
+  previous = undefined;
+  requestAnimationFrame(frame);
+});
+
 gameOver.addEventListener('close', () => {
   player = createPlayer();
   wave = createWave();
+  rewards = createRewards();
+  showBalance();
   showWave();
   weapon = createWeapon();
   showHealth();
@@ -88,18 +126,25 @@ const frame: FrameRequestCallback = (time) => {
   const seconds = Math.min(time - (previous ?? time), 50) / 1000;
   previous = time;
   movePlayer(player, keys, seconds);
-  const wasCleared = wave.cleared;
   updateWave(wave, player, seconds);
-  if (wave.cleared !== wasCleared) showWave();
+  rewards.elapsed += seconds;
   const { enemies } = wave;
   for (const enemy of enemies) moveEnemy(enemy, player, seconds);
   const firing = firePressed || keys.has('Space');
   const target = firing ? nearestTarget(player, enemies) : undefined;
+  const living = enemies.length;
   updateWeapon(weapon, player, firing, seconds, target, enemies);
+  if (living !== enemies.length) {
+    recordKills(rewards, living - enemies.length);
+    showBalance();
+  }
   firePressed = false;
   const before = player.health;
   updateHealth(player, touchingPlayer(enemies, player), seconds);
-  if (before !== player.health) showHealth();
+  if (before !== player.health) {
+    rewards.clean = false;
+    showHealth();
+  }
 
   context.drawImage(room, 0, 0);
   drawLights(context, time);
@@ -109,6 +154,11 @@ const frame: FrameRequestCallback = (time) => {
   if (player.health === 0) {
     keys.clear();
     gameOver.showModal();
+    return;
+  }
+  if (wave.cleared) {
+    keys.clear();
+    showRewards();
     return;
   }
   requestAnimationFrame(frame);

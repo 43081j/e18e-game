@@ -2,7 +2,6 @@ import { createEnemy, type Enemy } from './enemy.ts';
 import type { Player } from './player.ts';
 import { floor } from './room.ts';
 
-const intermission = 2;
 const spawnInterval = 0.8;
 const minimumDistance = 80;
 const left = floor.left + 24;
@@ -24,7 +23,9 @@ export function createWave() {
     number: 1,
     pending: 1,
     delay: 0,
-    cleared: false,
+    get cleared() {
+      return this.pending === 0 && this.enemies.length === 0;
+    },
     entrance: 0,
     enemies: [] as Enemy[],
   };
@@ -44,20 +45,15 @@ function spawn(wave: Wave, player: Player) {
   }
 }
 
-export function updateWave(wave: Wave, player: Player, seconds: number) {
-  if (!wave.cleared && wave.pending === 0) {
-    if (wave.enemies.length > 0) return;
-    wave.cleared = true;
-    wave.delay = intermission;
-    return;
-  }
+export function nextWave(wave: Wave) {
+  if (!wave.cleared) return;
+  wave.number++;
+  wave.pending = wave.number;
+  wave.delay = 0;
+}
 
+export function updateWave(wave: Wave, player: Player, seconds: number) {
+  if (!wave.pending) return;
   wave.delay -= seconds;
-  if (wave.delay > 0) return;
-  if (wave.cleared) {
-    wave.number++;
-    wave.pending = wave.number;
-    wave.cleared = false;
-  }
-  spawn(wave, player);
+  if (wave.delay <= 0) spawn(wave, player);
 }
