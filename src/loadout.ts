@@ -1,0 +1,103 @@
+import { colors } from './sprites/palette.ts';
+
+// Provisional values for testing the shop. Prices in KB, install sizes in MB.
+export const catalogue = [
+  {
+    name: 'Pistol',
+    price: 0,
+    size: 0,
+    damage: 1,
+    rate: 5,
+    speed: 220,
+    color: colors.f,
+  },
+  {
+    name: 'Repeater',
+    price: 40,
+    size: 30,
+    damage: 1,
+    rate: 8,
+    speed: 220,
+    color: colors.b,
+  },
+  {
+    name: 'Carbine',
+    price: 50,
+    size: 10,
+    damage: 1,
+    rate: 6,
+    speed: 400,
+    color: colors.k,
+  },
+  {
+    name: 'Heavy rifle',
+    price: 95,
+    size: 70,
+    damage: 2,
+    rate: 5,
+    speed: 320,
+    color: colors.d,
+  },
+  {
+    name: 'Cannon',
+    price: 140,
+    size: 120,
+    damage: 3,
+    rate: 4,
+    speed: 180,
+    color: colors['3'],
+  },
+];
+
+export type Gun = (typeof catalogue)[number];
+
+export function createLoadout() {
+  return {
+    owned: [catalogue[0]],
+    slots: [catalogue[0]],
+    active: 0,
+    spent: 0,
+    offers: [] as Gun[],
+  };
+}
+
+export type Loadout = ReturnType<typeof createLoadout>;
+
+export function rollOffers(loadout: Loadout) {
+  const pool = catalogue.filter((gun) => !loadout.owned.includes(gun));
+  loadout.offers = [];
+  while (pool.length && loadout.offers.length < 3) {
+    const index = Math.floor(Math.random() * pool.length);
+    loadout.offers.push(pool.splice(index, 1)[0]);
+  }
+}
+
+export function equip(loadout: Loadout, slot: number, gun: Gun) {
+  if (!loadout.owned.includes(gun) || !loadout.slots[slot]) return;
+  const other = 1 - slot;
+  if (loadout.slots[other] === gun) loadout.slots[other] = loadout.slots[slot];
+  loadout.slots[slot] = gun;
+  loadout.active = slot;
+}
+
+export function purchase(loadout: Loadout, gun: Gun, saved: number) {
+  if (
+    !loadout.offers.includes(gun) ||
+    loadout.owned.includes(gun) ||
+    gun.price > saved - loadout.spent
+  )
+    return false;
+  loadout.spent += gun.price;
+  loadout.owned.push(gun);
+  if (loadout.slots.length === 1) {
+    loadout.slots.push(gun);
+    loadout.active = 1;
+  } else {
+    equip(loadout, loadout.active, gun);
+  }
+  return true;
+}
+
+export function slowdown(gun: Gun) {
+  return Math.min(30, gun.size / 5);
+}

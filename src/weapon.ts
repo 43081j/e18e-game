@@ -1,3 +1,4 @@
+import { catalogue, type Gun } from './loadout.ts';
 import { wallHit, noWalls, type Wall } from './walls.ts';
 import type { Enemy } from './enemy.ts';
 import { walkingLift, type Player } from './player.ts';
@@ -6,10 +7,8 @@ import { colors } from './sprites/palette.ts';
 import { pistolPose } from './sprites/pistol.ts';
 import type { Target } from './targeting.ts';
 
-const speed = 220;
-const interval = 0.2;
-
 interface Shot {
+  gun: Gun;
   active: boolean;
   x: number;
   y: number;
@@ -18,16 +17,24 @@ interface Shot {
 }
 
 export function createWeapon() {
-  return { cooldown: 0, shots: [] as Shot[] };
+  return { gun: catalogue[0], cooldown: 0, shots: [] as Shot[] };
 }
 
 type Weapon = ReturnType<typeof createWeapon>;
 
-function fire(shots: Shot[], player: Player, target?: Target) {
+function fire(shots: Shot[], player: Player, spec: Gun, target?: Target) {
   // Reuse slots after a hit or wall impact.
   let i = 0;
   while (i < shots.length && shots[i].active) i++;
-  const shot = (shots[i] ??= { active: false, x: 0, y: 0, dx: 0, dy: 0 });
+  const shot = (shots[i] ??= {
+    gun: spec,
+    active: false,
+    x: 0,
+    y: 0,
+    dx: 0,
+    dy: 0,
+  });
+  shot.gun = spec;
   shot.active = true;
   shot.dx = player.facing.x;
   shot.dy = player.facing.y;
@@ -80,10 +87,11 @@ export function updateWeapon(
   enemies?: Enemy[],
   walls: readonly Wall[] = noWalls,
 ) {
+  const interval = 1 / weapon.gun.rate;
   let fresh: Shot | undefined;
   if (weapon.cooldown > 0) weapon.cooldown -= seconds;
   if (firing && weapon.cooldown <= 0) {
-    fresh = fire(weapon.shots, player, target);
+    fresh = fire(weapon.shots, player, weapon.gun, target);
     if (
       wallHit(walls, player, fresh.x - player.x, fresh.y - player.y, 2) !==
       Infinity
@@ -97,14 +105,14 @@ export function updateWeapon(
   for (const shot of weapon.shots) {
     if (!shot.active) continue;
     const elapsed = shot === fresh ? interval - weapon.cooldown : seconds;
-    const travel = speed * elapsed;
+    const travel = shot.gun.speed * elapsed;
     const impact = wallHit(walls, shot, shot.dx * travel, shot.dy * travel, 2);
     if (enemies) {
       const index = firstHit(shot, travel * Math.min(1, impact), enemies);
       if (index !== -1) {
         shot.active = false;
         const enemy = enemies[index];
-        enemy.health--;
+        enemy.health = Math.max(0, enemy.health - shot.gun.damage);
         enemy.flash = 0.08;
         if (enemy.health === 0) enemies.splice(index, 1);
         continue;
@@ -136,7 +144,7 @@ export function drawShots(ctx: CanvasRenderingContext2D, weapon: Weapon) {
       3,
       3,
     );
-    ctx.fillStyle = '#8be9fd';
+    ctx.fillStyle = shot.gun.color;
     ctx.fillRect(x - 2, y - 1, 5, 3);
     ctx.fillRect(x - 1, y - 2, 3, 5);
     ctx.fillStyle = colors['h'];

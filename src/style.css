@@ -90,20 +90,24 @@ button {
   font: inherit;
   outline-offset: 3px;
 }
-button:hover {
+button:enabled:hover {
   background: #bd93f9;
 }
 
 #rewards {
-  padding: clamp(1rem, 4dvh, 2rem);
-  width: min(20rem, 75vw);
-  font-size: clamp(0.85rem, 3.5dvh, 1rem);
+  width: min(54rem, 96vw);
+  max-width: none;
+  box-sizing: border-box;
+  padding: 1.25em;
+  font-size: clamp(0.8rem, min(1.8vw, 3.2dvh), 1rem);
+  text-align: left;
   box-shadow: 6px 6px #151520;
 }
 
 #rewards h1 {
   color: #8be9fd;
-  font-size: 1.5em;
+  margin: 0;
+  font-size: 1.45em;
   text-transform: uppercase;
 }
 
@@ -130,6 +134,104 @@ button:hover {
   color: #f1fa8c;
 }
 
-#rewards button {
+#equipped {
+  bottom: auto;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  color: #bd93f9;
+  white-space: nowrap;
+}
+
+#rewards header,
+#offers > div,
+.slots,
+#loadout h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6em;
+}
+
+#budget {
+  color: #f1fa8c;
+}
+#rewards h2 {
+  font-size: 1em;
+  color: #bd93f9;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  margin: 0 0 0.7em;
+}
+.columns {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 1.5em;
+  padding: 1em 0;
+  border-block: 2px solid #44475a;
+  margin: 1em 0;
+}
+#rewards dl {
+  margin: 0;
+}
+#offers {
+  display: grid;
+  gap: 0.4em;
+}
+#offers > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: 0.2em;
+  padding: 0.45em 0.6em;
+  background: #1c1d29;
+  border-left: 3px solid #6272a4;
+}
+#offers button {
+  grid-area: 1/2/3;
+  font-size: 0.9em;
+  min-width: 8ch;
+  padding: 0.45em;
+}
+#offers button:disabled {
+  background: #383a4b;
+  color: #b7b9d0;
+  cursor: default;
+}
+#rewards small,
+#stats {
+  color: #c7c9dc;
+  font-weight: 400;
+  font-size: 0.875em;
+}
+.slots label {
+  flex: 1;
+  display: flex;
+  gap: 0.6em;
+  align-items: center;
+}
+.slots select {
+  background: #1c1d29;
+  color: #f8f8f2;
+  border: 1px solid #6272a4;
+  padding: 0.4em;
+  font: inherit;
   width: 100%;
+}
+#stats {
+  margin: 0.6em 0 1em;
+}
+#rewards form button {
+  width: 100%;
+}
+@media (width < 660px) {
+  .columns {
+    grid-template-columns: 1fr;
+  }
+  #rewards header,
+  .slots {
+    flex-wrap: wrap;
+  }
+  .slots label {
+    min-width: 12em;
+  }
 }

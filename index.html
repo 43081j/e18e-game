@@ -9,22 +9,60 @@
   </head>
   <body>
     <main>
-      <canvas width="384" height="224" aria-label="Server room. Move with WASD or the arrow keys. Hold Space to fire."></canvas>
+      <canvas
+        width="384"
+        height="224"
+        aria-label="Server room. Move with WASD or the arrow keys. Hold Space to fire. Switch weapons with Q or 1 and 2."
+      ></canvas>
       <div id="health" role="meter" aria-label="Health" aria-valuemin="0"></div>
+      <output id="equipped"></output>
       <output id="balance" aria-label="KB saved"></output>
       <output id="wave"></output>
     </main>
     <dialog id="rewards" aria-labelledby="summary">
-      <h1 id="summary"></h1>
-      <dl>
-        <dt>Packages removed</dt><dd id="kills"></dd>
-        <dt>Kill streak</dt><dd id="streak"></dd>
-        <dt>Wave clear</dt><dd id="clear"></dd>
-        <dt>No damage</dt><dd id="clean"></dd>
-        <dt>Fast clear</dt><dd id="fast"></dd>
-        <dt>Saved this wave</dt><dd id="total"></dd>
-        <dt>Total saved</dt><dd id="funds"></dd>
-      </dl>
+      <header>
+        <h1 id="summary"></h1>
+        <div>Available <strong id="budget"></strong></div>
+      </header>
+      <div class="columns">
+        <section>
+          <h2>Savings</h2>
+          <dl>
+            <dt>Packages removed</dt>
+            <dd id="kills"></dd>
+            <dt>Kill streak</dt>
+            <dd id="streak"></dd>
+            <dt>Wave clear</dt>
+            <dd id="clear"></dd>
+            <dt>No damage</dt>
+            <dd id="clean"></dd>
+            <dt>Fast clear</dt>
+            <dd id="fast"></dd>
+            <dt>Saved this wave</dt>
+            <dd id="total"></dd>
+            <dt>Total saved</dt>
+            <dd id="funds"></dd>
+          </dl>
+        </section>
+        <section>
+          <h2>Weapon shop</h2>
+          <div id="offers"></div>
+        </section>
+      </div>
+      <section id="loadout">
+        <h2>Loadout <small>Q to switch</small></h2>
+        <div class="slots">
+          <label
+            >1
+            <select aria-label="Weapon slot 1"></select
+          ></label>
+          <label
+            >2
+            <select aria-label="Weapon slot 2"></select
+          ></label>
+        </div>
+        <p id="stats"></p>
+      </section>
       <form method="dialog">
         <button autofocus>Next wave</button>
       </form>

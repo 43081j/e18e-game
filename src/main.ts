@@ -1,3 +1,5 @@
+import { createLoadout, slowdown } from './loadout.ts';
+import { openShop } from './shop.ts';
 import { drawEnemy, moveEnemy, touchingPlayer } from './enemy.ts';
 import {
   createPlayer,
@@ -37,6 +39,7 @@ function showRewards() {
     value.textContent = amount ? `${amount} KB` : '—';
   }
   rewardsDialog.querySelector('#funds')!.textContent = `${rewards.balance} KB`;
+  openShop(loadout, rewards.balance);
   rewardsDialog.showModal();
 }
 
@@ -52,6 +55,15 @@ const showWave = () => {
 };
 showWave();
 let weapon = createWeapon();
+let loadout = createLoadout();
+const equipped = document.querySelector('#equipped')!;
+function switchGun(slot: number) {
+  if (!loadout.slots[slot]) return;
+  loadout.active = slot;
+  weapon.gun = loadout.slots[slot];
+  equipped.textContent = `${slot + 1} · ${weapon.gun.name}`;
+}
+switchGun(0);
 
 health.setAttribute('aria-valuemax', String(player.health));
 for (let i = 0; i < player.health; i++) {
@@ -66,6 +78,9 @@ showHealth();
 let firePressed = false;
 const keys = new Set<string>();
 const controls = new Set([
+  'KeyQ',
+  'Digit1',
+  'Digit2',
   'Space',
   'KeyW',
   'KeyA',
@@ -91,8 +106,13 @@ window.addEventListener('keydown', (event) => {
     return;
   event.preventDefault();
   if (event.repeat) return;
-  keys.add(event.code);
-  if (event.code === 'Space') firePressed = true;
+  if (event.code === 'KeyQ') switchGun(1 - loadout.active);
+  else if (event.code === 'Digit1') switchGun(0);
+  else if (event.code === 'Digit2') switchGun(1);
+  else {
+    keys.add(event.code);
+    if (event.code === 'Space') firePressed = true;
+  }
 });
 window.addEventListener('keyup', (event) => keys.delete(event.code));
 window.addEventListener('blur', () => {
@@ -103,6 +123,7 @@ window.addEventListener('blur', () => {
 let previous: number | undefined;
 rewardsDialog.addEventListener('cancel', (event) => event.preventDefault());
 rewardsDialog.addEventListener('close', () => {
+  switchGun(loadout.active);
   nextWave(wave, player);
   showWave();
   weapon.shots.length = 0;
@@ -118,6 +139,8 @@ gameOver.addEventListener('close', () => {
   showBalance();
   showWave();
   weapon = createWeapon();
+  loadout = createLoadout();
+  switchGun(0);
   showHealth();
   previous = undefined;
   requestAnimationFrame(frame);
@@ -128,7 +151,7 @@ const frame: FrameRequestCallback = (time) => {
   previous = time;
   const { routes } = wave;
   const { walls } = routes;
-  movePlayer(player, keys, seconds, walls);
+  movePlayer(player, keys, seconds, walls, 1 - slowdown(weapon.gun) / 100);
   updateRoutes(routes, player);
   updateWave(wave, player, seconds);
   rewards.elapsed += seconds;
@@ -154,7 +177,7 @@ const frame: FrameRequestCallback = (time) => {
   drawLights(context, time);
   for (const enemy of enemies) drawEnemy(context, enemy);
   drawShots(context, weapon);
-  drawPlayer(context, player);
+  drawPlayer(context, player, weapon.gun.color);
   if (player.health === 0) {
     keys.clear();
     gameOver.showModal();

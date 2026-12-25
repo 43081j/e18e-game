@@ -38,6 +38,7 @@ export function movePlayer(
   keys: ReadonlySet<string>,
   seconds: number,
   walls: readonly Wall[] = noWalls,
+  speedFactor = 1,
 ) {
   const dx =
     Number(keys.has('KeyD') || keys.has('ArrowRight')) -
@@ -53,8 +54,8 @@ export function movePlayer(
 
   player.facing.x = dx / length;
   player.facing.y = dy / length;
-  const x = player.x + player.facing.x * speed * seconds;
-  const y = player.y + player.facing.y * speed * seconds;
+  const x = player.x + player.facing.x * speed * speedFactor * seconds;
+  const y = player.y + player.facing.y * speed * speedFactor * seconds;
   const nextX = Math.max(floor.left + 7, Math.min(floor.right - 7, x));
   const nextY = Math.max(floor.top + 9, Math.min(floor.bottom - 9, y));
   const oldX = player.x;
@@ -68,7 +69,11 @@ export function walkingLift(player: Player) {
   return Math.floor(player.stride / 4) % 2;
 }
 
-export function drawPlayer(ctx: CanvasRenderingContext2D, player: Player) {
+export function drawPlayer(
+  ctx: CanvasRenderingContext2D,
+  player: Player,
+  accent = colors.f,
+) {
   const step = Math.floor(player.stride / 4);
   const { x, y } = player.facing;
   const pose = y < 0 ? back : y > 0 ? front : profile;
@@ -101,6 +106,6 @@ export function drawPlayer(ctx: CanvasRenderingContext2D, player: Player) {
     ctx.fillRect(11, 5, 2, 1);
   }
   const gun = pistolPose(player.facing);
-  drawSprite(ctx, gun.rows, 7 + gun.left, 8 + gun.top, tint);
+  drawSprite(ctx, gun.rows, 7 + gun.left, 8 + gun.top, tint, accent);
   ctx.restore();
 }
