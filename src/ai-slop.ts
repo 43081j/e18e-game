@@ -7,7 +7,7 @@ import { drawSprite } from './sprites/draw.ts';
 import { colors, damageFlash } from './sprites/palette.ts';
 import { blobs } from './sprites/ai-slop.ts';
 
-const growthInterval = 5;
+export const growthInterval = 5;
 const warning = 0.6;
 const attackInterval = 1.6;
 const tolerance = 1e-9;

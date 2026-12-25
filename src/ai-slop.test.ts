@@ -8,17 +8,35 @@ import { createRoutes, updateRoutes, wallHit } from './walls.ts';
 import { createWeapon, updateWeapon } from './weapon.ts';
 import { catalogue } from './loadout.ts';
 
-test('one AI Slop appears from wave six', () => {
+test('wave six opens with two fresh AI Slops on opposite sides, followed by a swarm', () => {
   const wave = createWave();
   const player = createPlayer();
-  for (let n = 1; n <= 7; n++) {
-    while (wave.pending) updateWave(wave, player, 1);
-    expect(wave.enemies.filter((e) => e.kind === 'ai-slop')).toHaveLength(
-      n >= 6 ? 1 : 0,
-    );
-    wave.enemies.length = 0;
+  for (let n = 1; n < 6; n++) {
+    while (wave.pending) {
+      updateWave(wave, player, 1);
+      expect(wave.enemies.some((e) => e.slop)).toBe(false);
+      wave.enemies.length = 0;
+    }
     nextWave(wave, player);
   }
+  updateWave(wave, player, 0);
+  expect(wave.enemies).toHaveLength(2);
+  const [a, b] = wave.enemies;
+  expect(a.slop?.stage).toBe(0);
+  expect(b.slop?.stage).toBe(0);
+  expect(a.x).toBeLessThan(player.x);
+  expect(b.x).toBeGreaterThan(player.x);
+  expect(a.y).not.toBe(b.y);
+  updateWave(wave, player, 0.8);
+  expect(wave.enemies.slice(2).map((e) => e.kind)).toEqual(
+    Array(3).fill('microdependency'),
+  );
+  updateWave(wave, player, 1);
+  expect(wave.pending).toBe(3);
+  wave.enemies.pop();
+  updateWave(wave, player, 0);
+  expect(wave.enemies[4].kind).toBe('dependency');
+  expect(wave.pending).toBe(2);
 });
 
 test.each([30, 60, 144])(

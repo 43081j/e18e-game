@@ -1,4 +1,6 @@
-import { expect, test } from 'vitest';
+import { moveEnemy } from './enemy.ts';
+import { activeLimit, planWave } from './wave-plan.ts';
+import { expect, test, vi } from 'vitest';
 import { createPlayer } from './player.ts';
 import { createWave, nextWave, updateWave } from './waves.ts';
 
@@ -59,7 +61,7 @@ test('wave three opens with a swarm and counts it as one spawn group', () => {
   }
   updateWave(wave, player, 0);
   expect(wave.enemies).toHaveLength(3);
-  expect(wave.pending).toBe(4);
+  expect(wave.pending).toBe(2);
   for (const enemy of wave.enemies) {
     expect(enemy).toMatchObject({ kind: 'microdependency', health: 1 });
     expect(
@@ -72,11 +74,68 @@ test('wave three opens with a swarm and counts it as one spawn group', () => {
       );
     }
   }
-  for (let i = 0; i < 4; i++) updateWave(wave, player, 0.8);
-  expect(wave.enemies).toHaveLength(7);
+  for (let i = 0; i < 2; i++) updateWave(wave, player, 0.8);
+  expect(wave.enemies).toHaveLength(5);
   expect(wave.pending).toBe(0);
   wave.enemies.splice(3);
   expect(wave.cleared).toBe(false);
   wave.enemies.length = 0;
   expect(wave.cleared).toBe(true);
+});
+
+test('a chain waits for five available places and the next spawn stays staggered', () => {
+  const player = createPlayer();
+  const wave = createWave();
+  wave.plan = ['dependency', 'chain', 'dependency'];
+  updateWave(wave, player, 0);
+  updateWave(wave, player, 5);
+  expect(wave.pending).toBe(2);
+  wave.enemies.pop();
+  expect(wave.cleared).toBe(false);
+  updateWave(wave, player, 0);
+  expect(wave.enemies).toHaveLength(5);
+  wave.enemies.pop();
+  updateWave(wave, player, 0.4);
+  expect(wave.pending).toBe(1);
+  updateWave(wave, player, 0.4);
+  expect(wave.pending).toBe(0);
+});
+
+test('the active cap rises gradually and stays bounded', () => {
+  expect([1, 6, 9, 12, 100].map(activeLimit)).toEqual([5, 5, 6, 7, 10]);
+});
+
+test('random waves spend the full budget even when the preferred group is too costly', () => {
+  const random = vi.spyOn(Math, 'random').mockReturnValue(0.99);
+  try {
+    expect(planWave(7)).toEqual(['ai-slop', 'ai-slop', 'swarm']);
+    expect(planWave(8)).toEqual(['ai-slop', 'ai-slop', 'chain']);
+    random.mockReturnValue(0);
+    expect(planWave(9)).toEqual(Array(12).fill('dependency'));
+  } finally {
+    random.mockRestore();
+  }
+});
+
+test('a later Slop can start at stage two and keeps its full growth interval', () => {
+  const random = vi
+    .spyOn(Math, 'random')
+    .mockReturnValueOnce(0.99)
+    .mockReturnValue(0);
+  try {
+    const wave = createWave();
+    const player = createPlayer();
+    wave.number = 8;
+    wave.pending = 0;
+    nextWave(wave, player);
+    updateWave(wave, player, 0);
+    const slop = wave.enemies[0];
+    expect(slop).toMatchObject({ kind: 'ai-slop', health: 4, radius: 9 });
+    moveEnemy(slop, player, 4.99);
+    expect(slop.health).toBe(4);
+    moveEnemy(slop, player, 0.01);
+    expect(slop.health).toBe(6);
+  } finally {
+    random.mockRestore();
+  }
 });

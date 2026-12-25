@@ -23,7 +23,7 @@ function spawn() {
 test('wave five opens with five linked packages at a safe distance', () => {
   const { wave, player, enemies } = spawn();
   expect(enemies).toHaveLength(5);
-  expect(wave.pending).toBe(6);
+  expect(wave.pending).toBe(3);
   for (const [i, enemy] of enemies.entries()) {
     expect(enemy).toMatchObject({ kind: 'chain', health: 1 });
     expect(enemy.link?.ahead).toBe(enemies[i - 1]);
