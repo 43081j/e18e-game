@@ -21,6 +21,7 @@ import { weaponPose } from './sprites/weapon.ts';
 import type { Target } from './targeting.ts';
 
 const shotRadius = 2;
+const tracerLength = 24;
 const heatUpSeconds = 1.9;
 const coolDownSeconds = 2;
 const timingTolerance = 1e-9;
@@ -31,6 +32,7 @@ interface Shot extends Ray {
   fresh: boolean;
   radius: number;
   impactTime: number;
+  distance: number;
   links?: Enemy[];
 }
 
@@ -60,6 +62,18 @@ export function createWeapon() {
 }
 
 type Weapon = ReturnType<typeof createWeapon>;
+
+// The same timer counts down before a charged shot and after a regular shot.
+export function weaponProgress(weapon: Weapon) {
+  const gun = weapon.activeGun;
+  if (gun.speed === 'instant' || weapon.cooldown <= timingTolerance) return 0;
+  const duration = weapon.charging
+    ? gun.chargeTime
+    : gun.showCooldown
+      ? 1 / gun.rate
+      : 0;
+  return duration ? Math.max(0, 1 - weapon.cooldown / duration) : 0;
+}
 
 const upgradeSeconds = 0.8;
 const downgradeSeconds = 1.2;
@@ -114,6 +128,7 @@ function acquireShot(shots: Shot[], spec: ProjectileGun) {
     fresh: false,
     radius: shotRadius,
     impactTime: 0,
+    distance: 0,
     x: 0,
     y: 0,
     dx: 0,
@@ -121,6 +136,7 @@ function acquireShot(shots: Shot[], spec: ProjectileGun) {
   });
   if (shot.links) shot.links.length = 0;
   shot.gun = spec;
+  shot.distance = 0;
   shot.radius = spec.radius ?? shotRadius;
   shot.active = true;
   shot.fresh = true;
@@ -181,11 +197,11 @@ function fire(
       pellet.dy = dx * sin + dy * cos;
     }
   }
-  if (scatter?.recoil) {
+  if (gun.recoil) {
     moveTo(
       player,
-      player.x - dx * scatter.recoil,
-      player.y - dy * scatter.recoil,
+      player.x - dx * gun.recoil,
+      player.y - dy * gun.recoil,
       walls,
     );
   }
@@ -384,6 +400,7 @@ function advanceShot(
     enemies && index !== -1
       ? hitDistance(shot, enemies[index], enemies[index].radius + radius)
       : limit;
+  shot.distance += distance;
   shot.x += shot.dx * distance;
   shot.y += shot.dy * distance;
   if (index !== -1 || impact !== Infinity || edge <= travel) {
@@ -458,15 +475,19 @@ export function drawShots(ctx: CanvasRenderingContext2D, weapon: Weapon) {
     }
     if (shot.gun.projectileStyle === 'tracer') {
       ctx.fillStyle = shot.gun.color;
-      for (let i = 0; i < 10; i++)
+      const length = Math.min(shot.distance, tracerLength);
+      for (let i = 0; i < length; i++) {
+        ctx.globalAlpha = 1 - i / tracerLength;
         ctx.fillRect(
           Math.round(x - shot.dx * i) - 1,
           Math.round(y - shot.dy * i) - 1,
           2,
           2,
         );
+      }
+      ctx.globalAlpha = 1;
       ctx.fillStyle = colors.h;
-      ctx.fillRect(x - 1, y - 1, 2, 2);
+      ctx.fillRect(x - 1, y - 1, 3, 3);
       continue;
     }
     ctx.fillStyle = colors.g;

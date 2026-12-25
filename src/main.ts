@@ -23,7 +23,12 @@ import { drawRoom, drawLights } from './room.ts';
 import { selectTarget } from './targeting.ts';
 import { updateRoutes } from './walls.ts';
 import { createWave, nextWave, updateWave } from './waves.ts';
-import { createWeapon, drawShots, updateWeapon } from './weapon.ts';
+import {
+  createWeapon,
+  drawShots,
+  updateWeapon,
+  weaponProgress,
+} from './weapon.ts';
 
 const canvas = document.querySelector('canvas');
 const context = canvas?.getContext('2d');
@@ -76,18 +81,26 @@ let loadout = createLoadout();
 const equipped = document.querySelector<HTMLOutputElement>('#equipped')!;
 const slotKey = equipped.querySelector('kbd')!;
 const gunName = equipped.querySelector('span')!;
-const heat = document.querySelector<HTMLElement>('#heat')!;
+const meter = document.querySelector<HTMLElement>('#weapon-meter')!;
 
-function showHeat() {
-  if (!weapon.heat) {
-    if (!heat.hidden) heat.hidden = true;
+function showWeaponProgress() {
+  const charge = Math.round(weaponProgress(weapon) * 100);
+  const laser = weapon.gun.speed === 'instant';
+  const level = laser ? Math.ceil(weapon.heat * 100) : charge;
+  if (charge) {
+    equipped.style.setProperty('--charge', `${charge}%`);
+  } else if (equipped.style.length) {
+    equipped.style.removeProperty('--charge');
+  }
+  if (!level) {
+    if (!meter.hidden) meter.hidden = true;
     return;
   }
-  if (heat.hidden) heat.hidden = false;
-  heat.style.setProperty('--x', `${Math.round(player.x)}em`);
-  heat.style.top = `${Math.round(player.y) - 16}em`;
-  heat.setAttribute('aria-valuenow', String(Math.ceil(weapon.heat * 100)));
-  heat.classList.toggle('overheated', weapon.overheated);
+  if (meter.hidden) meter.hidden = false;
+  meter.style.setProperty('--x', `${Math.round(player.x)}em`);
+  meter.style.top = `${Math.round(player.y) - 16}em`;
+  meter.setAttribute('aria-valuenow', String(level));
+  meter.classList.toggle('overheated', laser && weapon.overheated);
 }
 
 function switchGun(slot: number) {
@@ -106,6 +119,16 @@ function showGun() {
     weapon.gun === pnpmVersions[0] ? ` v${weapon.pnpmVersion}` : '';
   slotKey.textContent = String(loadout.active + 1);
   gunName.textContent = weapon.gun.name + version;
+  const gun = weapon.gun;
+  if (gun.speed === 'instant') {
+    meter.setAttribute('aria-label', 'Laser heat');
+    meter.style.removeProperty('--charge-color');
+  } else {
+    const phase = gun.chargeTime ? 'charge' : 'cooldown';
+    meter.setAttribute('aria-label', `${gun.name} ${phase}`);
+    meter.style.setProperty('--charge-color', gun.color);
+    gunName.style.setProperty('--charge-color', gun.color);
+  }
 }
 switchGun(0);
 
@@ -240,16 +263,6 @@ const frame: FrameRequestCallback = (time) => {
   const previousGun = weapon.activeGun;
   updateWeapon(weapon, player, firing, seconds, target, enemies, walls);
   if (previousGun !== weapon.activeGun) showGun();
-  if (
-    weapon.charging &&
-    weapon.gun.speed !== 'instant' &&
-    weapon.gun.chargeTime
-  ) {
-    const charge = 1 - weapon.cooldown / weapon.gun.chargeTime;
-    equipped.style.setProperty('--charge', `${Math.round(charge * 100)}%`);
-  } else if (equipped.style.length) {
-    equipped.style.removeProperty('--charge');
-  }
   if (weapon.kills.length) rewardKills(weapon.kills);
   firePressed = false;
   if (wave.cleared) wave.shots.length = 0;
@@ -272,7 +285,7 @@ const frame: FrameRequestCallback = (time) => {
   if (cleanup) drawCleanup(context, player, cleanup);
   drawEnemyShots(context, wave.shots);
   drawPlayer(context, player, weapon.gun);
-  showHeat();
+  showWeaponProgress();
   if (player.health === 0) {
     keys.clear();
     gameOver.showModal();

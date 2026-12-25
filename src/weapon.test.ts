@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { catalogue } from './loadout.ts';
 import { createEnemy } from './enemy.ts';
 import { createPlayer, movePlayer } from './player.ts';
-import { createWeapon, updateWeapon } from './weapon.ts';
+import { createWeapon, updateWeapon, weaponProgress } from './weapon.ts';
 
 test('shots follow the last facing direction and keep it after a turn', () => {
   const player = createPlayer();
@@ -286,22 +286,61 @@ test('partial cover blocks only the pellets that cross it', () => {
   ]);
 });
 
-test('Knip wounds a full-health dependency and executes it on the next hit', () => {
+function sniper() {
   const weapon = createWeapon();
   weapon.gun = catalogue.find((gun) => gun.name === 'Knip')!;
+  return weapon;
+}
+
+test.each([
+  [3, 0],
+  [4, 2],
+  [8, 6],
+])('Knip hits a target at %i HP, leaving %i HP', (health, remaining) => {
+  const weapon = sniper();
   const player = createPlayer();
-  const dependency = createEnemy(player.x, player.y + 56);
-  const enemies = [dependency];
-  updateWeapon(weapon, player, true, 0, dependency, enemies);
-  for (let i = 0; i < 7; i++)
-    updateWeapon(weapon, player, false, 0.05, undefined, enemies);
-  expect(dependency.health).toBe(2);
-  updateWeapon(weapon, player, true, 0, dependency, enemies);
-  weapon.gun = catalogue[0];
-  for (let i = 0; i < 2; i++)
-    updateWeapon(weapon, player, false, 0.05, undefined, enemies);
-  expect(dependency.health).toBe(0);
-  expect(enemies).toHaveLength(0);
+  const target = createEnemy(player.x + 4, player.y + 56);
+  target.health = health;
+  const enemies = [target];
+  updateWeapon(weapon, player, true, 0, target, enemies);
+  expect(weapon.shots[0].active).toBe(true);
+  updateWeapon(weapon, player, false, 0.05, undefined, enemies);
+  expect(target.health).toBe(remaining);
+  expect(enemies.length).toBe(remaining ? 1 : 0);
+});
+
+test.each([30, 60, 144])(
+  'Knip fires immediately and recovers in one second at %i fps',
+  (fps) => {
+    const weapon = sniper();
+    const player = createPlayer();
+    const start = player.y;
+    updateWeapon(weapon, player, true, 0);
+    expect(player.y).toBe(start - 1);
+    for (let i = 1; i < fps; i++) {
+      updateWeapon(weapon, player, true, 1 / fps);
+      expect(weaponProgress(weapon)).toBeCloseTo(i / fps);
+      expect(player.y).toBe(start - 1);
+    }
+    updateWeapon(weapon, player, true, 1 / fps);
+    expect(player.y).toBe(start - 2);
+    expect(weaponProgress(weapon)).toBeCloseTo(0);
+  },
+);
+
+test('Knip recovery and Webpack charge share progress but show opposite sides of firing', () => {
+  const weapon = sniper();
+  const player = createPlayer();
+  updateWeapon(weapon, player, true, 0);
+  updateWeapon(weapon, player, false, 0.5);
+  expect(weaponProgress(weapon)).toBeCloseTo(0.5);
+  updateWeapon(weapon, player, false, 0.5);
+  expect(weaponProgress(weapon)).toBe(0);
+  weapon.gun = catalogue.find((gun) => gun.name === 'Webpack')!;
+  updateWeapon(weapon, player, true, 0.25);
+  expect(weaponProgress(weapon)).toBeCloseTo(0.5);
+  updateWeapon(weapon, player, false, 0.25);
+  expect(weaponProgress(weapon)).toBe(0);
 });
 
 test('a Vanilla JS round reusing a Knip shot cannot execute a wounded dependency', () => {
@@ -316,7 +355,7 @@ test('a Vanilla JS round reusing a Knip shot cannot execute a wounded dependency
   const other = createEnemy(dependency.x, dependency.y);
   other.health = 2;
   weapon.gun = catalogue[0];
-  updateWeapon(weapon, player, false, 0.4);
+  updateWeapon(weapon, player, false, 1);
   updateWeapon(weapon, player, true, 0, other, [other]);
   expect(weapon.shots).toHaveLength(1);
   expect(other.health).toBe(1);

@@ -29,9 +29,11 @@ export type ProjectileGun = GunStats & {
   projectileStyle: 'standard' | 'tracer' | 'bundle' | 'v' | 'package';
   chain?: { targets: number; range: number };
   chargeTime?: number;
+  showCooldown?: boolean;
   blastRadius?: number;
   radius?: number;
-  scatter?: { pellets: number; spreadDegrees: number; recoil: number };
+  recoil?: number;
+  scatter?: { pellets: number; spreadDegrees: number };
 };
 export type Gun = ProjectileGun | (GunStats & { speed: 'instant' });
 
@@ -56,13 +58,13 @@ export const pnpmVersions: readonly ProjectileGun[] = [
     ...pnpmBase,
     rate: 5,
     mobility: 100,
-    scatter: { pellets: 2, spreadDegrees: 6, recoil: 0 },
+    scatter: { pellets: 2, spreadDegrees: 6 },
   },
   {
     ...pnpmBase,
     rate: 3,
     mobility: 90,
-    scatter: { pellets: 3, spreadDegrees: 30, recoil: 0 },
+    scatter: { pellets: 3, spreadDegrees: 30 },
   },
   {
     ...pnpmBase,
@@ -70,7 +72,7 @@ export const pnpmVersions: readonly ProjectileGun[] = [
     mobility: 75,
     speed: 110,
     radius: 6,
-    scatter: { pellets: 3, spreadDegrees: 30, recoil: 0 },
+    scatter: { pellets: 3, spreadDegrees: 30 },
   },
   {
     ...pnpmBase,
@@ -78,7 +80,7 @@ export const pnpmVersions: readonly ProjectileGun[] = [
     mobility: 60,
     speed: 110,
     radius: 6,
-    scatter: { pellets: 5, spreadDegrees: 80, recoil: 0 },
+    scatter: { pellets: 5, spreadDegrees: 80 },
   },
 ];
 
@@ -114,16 +116,18 @@ export const catalogue: readonly Gun[] = [
     sprites: knip,
     longBarrel: true,
     name: 'Knip',
-    effect: 'Executes at 2 HP or less',
+    effect: 'Executes at 3 HP or less',
     description: "You weren't using that anyway.",
     price: 150,
     mobility: 95,
-    damage: 1,
-    rate: 3,
-    speed: 540,
+    damage: 2,
+    rate: 1,
+    speed: 700,
+    showCooldown: true,
+    recoil: 1,
     projectileStyle: 'tracer',
     color: colors.b,
-    executeAt: 2,
+    executeAt: 3,
     preferLowHealth: true,
   },
   {
@@ -152,7 +156,8 @@ export const catalogue: readonly Gun[] = [
     speed: 280,
     projectileStyle: 'standard',
     color: colors.n,
-    scatter: { pellets: 5, spreadDegrees: 40, recoil: 2 },
+    scatter: { pellets: 5, spreadDegrees: 40 },
+    recoil: 2,
   },
   {
     sprites: webpack,
