@@ -279,3 +279,39 @@ test('partial cover blocks only the pellets that cross it', () => {
     false,
   ]);
 });
+
+test('Knip wounds a full-health bug and executes it on the next hit', () => {
+  const weapon = createWeapon();
+  weapon.gun = catalogue.find((gun) => gun.name === 'Knip')!;
+  const player = createPlayer();
+  const bug = createEnemy(player.x, player.y + 56);
+  const enemies = [bug];
+  updateWeapon(weapon, player, true, 0, bug, enemies);
+  for (let i = 0; i < 7; i++)
+    updateWeapon(weapon, player, false, 0.05, undefined, enemies);
+  expect(bug.health).toBe(2);
+  updateWeapon(weapon, player, true, 0, bug, enemies);
+  weapon.gun = catalogue[0];
+  for (let i = 0; i < 2; i++)
+    updateWeapon(weapon, player, false, 0.05, undefined, enemies);
+  expect(bug.health).toBe(0);
+  expect(enemies).toHaveLength(0);
+});
+
+test('a pistol round reusing a Knip shot cannot execute a wounded bug', () => {
+  const weapon = createWeapon();
+  const player = createPlayer();
+  const bug = createEnemy(player.x, player.y + 15);
+  bug.health = 2;
+  weapon.gun = catalogue.find((gun) => gun.name === 'Knip')!;
+  const enemies = [bug];
+  updateWeapon(weapon, player, true, 0, bug, enemies);
+  expect(enemies).toHaveLength(0);
+  const other = createEnemy(bug.x, bug.y);
+  other.health = 2;
+  weapon.gun = catalogue[0];
+  updateWeapon(weapon, player, false, 0.4);
+  updateWeapon(weapon, player, true, 0, other, [other]);
+  expect(weapon.shots).toHaveLength(1);
+  expect(other.health).toBe(1);
+});

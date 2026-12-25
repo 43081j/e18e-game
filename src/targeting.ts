@@ -4,15 +4,18 @@ import type { Player } from './player.ts';
 export interface Target {
   x: number;
   y: number;
+  health?: number;
 }
 
-export function nearestTarget(
+export function selectTarget(
   player: Player,
   targets: readonly Target[],
   walls: readonly Wall[] = noWalls,
+  preferLowHealth = false,
 ) {
   const { facing } = player;
-  let nearest: Target | undefined;
+  let selected: Target | undefined;
+  let bestHealth = Infinity;
   let bestDistanceSquared = Infinity;
 
   for (const target of targets) {
@@ -23,14 +26,17 @@ export function nearestTarget(
     // At either 45° boundary, lateral and forward distances are equal.
     if (forward <= 0 || Math.abs(sideways) > forward) continue;
 
+    const health = preferLowHealth ? (target.health ?? Infinity) : 0;
     const distanceSquared = dx * dx + dy * dy;
     if (
-      distanceSquared < bestDistanceSquared &&
-      wallHit(walls, player, dx, dy, 2) === Infinity
-    ) {
-      nearest = target;
-      bestDistanceSquared = distanceSquared;
-    }
+      health > bestHealth ||
+      (health === bestHealth && distanceSquared >= bestDistanceSquared)
+    )
+      continue;
+    if (wallHit(walls, player, dx, dy, 2) !== Infinity) continue;
+    selected = target;
+    bestHealth = health;
+    bestDistanceSquared = distanceSquared;
   }
-  return nearest;
+  return selected;
 }

@@ -1,4 +1,5 @@
 import { esbuild } from './sprites/esbuild.ts';
+import { knip } from './sprites/knip.ts';
 import { pistol } from './sprites/pistol.ts';
 import { rolldown } from './sprites/rolldown.ts';
 import { colors } from './sprites/palette.ts';
@@ -10,6 +11,7 @@ interface GunStats {
   color: string;
   effect?: string;
   description?: string;
+  executeAt?: number;
   price: number;
   size: number;
   damage: number;
@@ -43,6 +45,19 @@ export const catalogue: readonly Gun[] = [
     rate: 8,
     speed: 220,
     color: colors.b,
+  },
+  {
+    sprites: knip,
+    name: 'Knip',
+    effect: 'Executes at 2 HP or less',
+    description: "You weren't using that anyway.",
+    price: 150,
+    size: 25,
+    damage: 1,
+    rate: 3,
+    speed: 540,
+    color: colors.b,
+    executeAt: 2,
   },
   {
     sprites: esbuild,

@@ -92,7 +92,8 @@ function aim(shot: Ray, player: Player, spec: Gun, target?: Target) {
     const dy = target.y - shot.y;
     const distance = Math.hypot(dx, dy);
     // Keep firing forward when a long barrel already overlaps the target.
-    const longBarrel = spec.speed === 'instant' || spec.scatter;
+    const longBarrel =
+      spec.speed === 'instant' || spec.scatter || spec.executeAt;
     if (distance > (longBarrel ? enemyRadius : 0)) {
       shot.dx = dx / distance;
       shot.dy = dy / distance;
@@ -163,9 +164,12 @@ function firstHit(shot: Shot, travel: number, enemies: Enemy[]) {
   return first;
 }
 
-function damage(enemies: Enemy[], index: number, amount: number) {
+function damage(enemies: Enemy[], index: number, gun: Gun) {
   const enemy = enemies[index];
-  enemy.health = Math.max(0, enemy.health - amount);
+  enemy.health =
+    enemy.health <= (gun.executeAt ?? 0)
+      ? 0
+      : Math.max(0, enemy.health - gun.damage);
   enemy.flash = 0.08;
   if (enemy.health === 0) enemies.splice(index, 1);
 }
@@ -216,7 +220,7 @@ export function updateWeapon(
     if (ready && enemies && beam.length > 0) {
       for (let i = enemies.length - 1; i >= 0; i--) {
         if (hitDistance(beam, enemies[i], enemyRadius) <= beam.length)
-          damage(enemies, i, weapon.gun.damage);
+          damage(enemies, i, weapon.gun);
       }
     }
   } else if (firing && ready && weapon.gun.speed !== 'instant') {
@@ -244,7 +248,7 @@ export function updateWeapon(
       const index = firstHit(shot, travel * Math.min(1, impact), enemies);
       if (index !== -1) {
         shot.active = false;
-        damage(enemies, index, shot.gun.damage);
+        damage(enemies, index, shot.gun);
         continue;
       }
     }
@@ -300,6 +304,19 @@ export function drawShots(ctx: CanvasRenderingContext2D, weapon: Weapon) {
     if (!shot.active) continue;
     const x = Math.round(shot.x);
     const y = Math.round(shot.y);
+    if (shot.gun.executeAt) {
+      ctx.fillStyle = shot.gun.color;
+      for (let i = 0; i < 10; i++)
+        ctx.fillRect(
+          Math.round(x - shot.dx * i) - 1,
+          Math.round(y - shot.dy * i) - 1,
+          2,
+          2,
+        );
+      ctx.fillStyle = colors.h;
+      ctx.fillRect(x - 1, y - 1, 2, 2);
+      continue;
+    }
     ctx.fillStyle = '#6272a4';
     ctx.fillRect(
       x - Math.round(shot.dx * 4) - 1,

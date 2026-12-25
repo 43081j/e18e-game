@@ -9,7 +9,7 @@ import {
 } from './player.ts';
 import { clearWave, createRewards, recordKills } from './rewards.ts';
 import { drawRoom, drawLights } from './room.ts';
-import { nearestTarget } from './targeting.ts';
+import { selectTarget } from './targeting.ts';
 import { updateRoutes } from './walls.ts';
 import { createWave, nextWave, updateWave } from './waves.ts';
 import { createWeapon, drawShots, updateWeapon } from './weapon.ts';
@@ -172,7 +172,9 @@ const frame: FrameRequestCallback = (time) => {
   const { enemies } = wave;
   for (const enemy of enemies) moveEnemy(enemy, player, seconds, routes);
   const firing = firePressed || keys.has('Space');
-  const target = firing ? nearestTarget(player, enemies, walls) : undefined;
+  const target = firing
+    ? selectTarget(player, enemies, walls, weapon.gun.executeAt !== undefined)
+    : undefined;
   const living = enemies.length;
   updateWeapon(weapon, player, firing, seconds, target, enemies, walls);
   if (living !== enemies.length) {

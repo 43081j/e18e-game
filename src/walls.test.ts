@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { createEnemy, moveEnemy, findContact } from './enemy.ts';
 import { createPlayer, movePlayer } from './player.ts';
-import { nearestTarget } from './targeting.ts';
+import { selectTarget } from './targeting.ts';
 import { createRoutes, nextLayout, updateRoutes, wallHit } from './walls.ts';
 import { createWeapon, updateWeapon } from './weapon.ts';
 
@@ -35,7 +35,7 @@ test('auto-aim skips a nearer enemy behind cover', () => {
   const player = createPlayer();
   player.facing = { x: 1, y: 0 };
   const visible = createEnemy(268, 48);
-  expect(nearestTarget(player, [createEnemy(264, 120), visible], walls)).toBe(
+  expect(selectTarget(player, [createEnemy(264, 120), visible], walls)).toBe(
     visible,
   );
 });
