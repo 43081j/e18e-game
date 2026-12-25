@@ -138,11 +138,14 @@ window.addEventListener('blur', () => {
   firePressed = false;
 });
 
+const rewardsDelay = 0.5;
+let timeUntilRewards = rewardsDelay;
 let previous: number | undefined;
 rewardsDialog.addEventListener('cancel', (event) => event.preventDefault());
 rewardsDialog.addEventListener('close', () => {
   switchGun(loadout.active);
   nextWave(wave, player);
+  timeUntilRewards = rewardsDelay;
   showWave();
   weapon.shots.length = 0;
   weapon.cooldown = 0;
@@ -173,10 +176,12 @@ const frame: FrameRequestCallback = (time) => {
   movePlayer(player, keys, seconds, walls, 1 - slowdown(weapon.gun) / 100);
   updateRoutes(routes, player);
   updateWave(wave, player, seconds);
-  rewards.elapsed += seconds;
+  // Keep animating after the last kill without affecting the time bonus.
+  if (wave.cleared) timeUntilRewards -= seconds;
+  else rewards.elapsed += seconds;
   const { enemies } = wave;
   for (const enemy of enemies) moveEnemy(enemy, player, seconds, routes);
-  const firing = firePressed || keys.has('Space');
+  const firing = !wave.cleared && (firePressed || keys.has('Space'));
   const target =
     firing || weapon.charging
       ? selectTarget(player, enemies, walls, weapon.gun.preferLowHealth)
@@ -216,7 +221,7 @@ const frame: FrameRequestCallback = (time) => {
     gameOver.showModal();
     return;
   }
-  if (wave.cleared) {
+  if (timeUntilRewards <= 0) {
     keys.clear();
     showRewards();
     return;
