@@ -212,3 +212,70 @@ test('switching lets the pistol fire while the laser remains locked', () => {
   expect(weapon.overheated).toBe(true);
   expect(weapon.beam.length).toBe(0);
 });
+
+function shotgun() {
+  const weapon = createWeapon();
+  weapon.gun = catalogue.find((gun) => gun.name === 'Rolldown')!;
+  return weapon;
+}
+
+test('Rolldown centres its five pellets on the target and kicks back once', () => {
+  const weapon = shotgun();
+  const player = createPlayer();
+  const { x, y } = player;
+  const target = createEnemy(x + 30, y + 70);
+  updateWeapon(weapon, player, true, 0.02, target);
+  expect(weapon.shots).toHaveLength(5);
+  const centre = weapon.shots[2];
+  const aim = Math.atan2(target.y - centre.y, target.x - centre.x);
+  for (const [index, shot] of weapon.shots.entries()) {
+    expect(shot.x).toBe(centre.x);
+    expect(shot.y).toBe(centre.y);
+    expect(Math.atan2(shot.dy, shot.dx) - aim).toBeCloseTo(
+      ((index - 2) * Math.PI) / 18,
+    );
+  }
+  expect(player.x).toBeCloseTo(x - 2 * centre.dx);
+  expect(player.y).toBeCloseTo(y - 2 * centre.dy);
+  expect(player.facing).toEqual({ x: 0, y: 1 });
+});
+
+test.each([30, 60, 144])(
+  'automatic fire gives three volleys per second at %i fps',
+  (fps) => {
+    const player = createPlayer();
+    const weapon = shotgun();
+    const start = player.y;
+    for (let i = 0; i < fps; i++) updateWeapon(weapon, player, true, 1 / fps);
+    expect(player.y).toBeCloseTo(start - 6);
+    expect(weapon.heat).toBe(0);
+  },
+);
+
+test('the whole spread hits at point-blank range and recoil respects cover', () => {
+  const player = createPlayer();
+  const weapon = shotgun();
+  const enemy = createEnemy(player.x, player.y + 15);
+  enemy.health = 10;
+  const walls = [{ left: 170, right: 210, top: 95, bottom: 111 }];
+  updateWeapon(weapon, player, true, 0, enemy, [enemy], walls);
+  expect(enemy.health).toBe(5);
+  expect(player.y).toBe(119);
+});
+
+test('partial cover blocks only the pellets that cross it', () => {
+  const player = createPlayer();
+  player.facing = { x: 1, y: 0 };
+  const weapon = shotgun();
+  const walls = [{ left: 250, right: 266, top: 126, bottom: 174 }];
+  updateWeapon(weapon, player, true, 0, undefined, [], walls);
+  for (let i = 0; i < 5; i++)
+    updateWeapon(weapon, player, false, 0.05, undefined, [], walls);
+  expect(weapon.shots.map((shot) => shot.active)).toEqual([
+    true,
+    true,
+    true,
+    false,
+    false,
+  ]);
+});

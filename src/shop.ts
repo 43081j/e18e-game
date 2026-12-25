@@ -45,7 +45,12 @@ function details(gun: Gun) {
   const bars = document.createElement('div');
   bars.className = 'bars';
   bars.append(
-    stat('Damage', gun.damage, maxDamage, ' per hit'),
+    stat(
+      'Damage',
+      gun.damage,
+      maxDamage,
+      gun.speed !== 'instant' && gun.scatter ? ' per pellet' : ' per hit',
+    ),
     stat(
       'Fire rate',
       gun.rate,

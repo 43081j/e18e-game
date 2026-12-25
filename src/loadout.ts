@@ -1,5 +1,6 @@
 import { esbuild } from './sprites/esbuild.ts';
 import { pistol } from './sprites/pistol.ts';
+import { rolldown } from './sprites/rolldown.ts';
 import { colors } from './sprites/palette.ts';
 import type { WeaponSprites } from './sprites/weapon.ts';
 
@@ -15,7 +16,10 @@ interface GunStats {
   rate: number;
 }
 
-export type ProjectileGun = GunStats & { speed: number };
+export type ProjectileGun = GunStats & {
+  speed: number;
+  scatter?: { pellets: number; spreadDegrees: number; recoil: number };
+};
 export type Gun = ProjectileGun | (GunStats & { speed: 'instant' });
 
 // Provisional values for testing the shop. Prices in KB, install sizes in MB.
@@ -53,14 +57,17 @@ export const catalogue: readonly Gun[] = [
     color: colors.l,
   },
   {
-    sprites: pistol,
-    name: 'Heavy rifle',
-    price: 95,
-    size: 70,
-    damage: 2,
-    rate: 5,
-    speed: 320,
-    color: colors.d,
+    sprites: rolldown,
+    name: 'Rolldown',
+    effect: 'Auto shotgun · 5 pellets',
+    description: 'Written in Rust. Please allow additional disk space.',
+    price: 350,
+    size: 125,
+    damage: 1,
+    rate: 3,
+    speed: 280,
+    color: colors.n,
+    scatter: { pellets: 5, spreadDegrees: 40, recoil: 2 },
   },
   {
     sprites: pistol,

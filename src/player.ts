@@ -75,13 +75,22 @@ export function movePlayer(
   const recoil = knockbackDistance * (before * before - after * after);
   const x = player.x + player.facing.x * walk + push.x * recoil;
   const y = player.y + player.facing.y * walk + push.y * recoil;
+  const distance = moveTo(player, x, y, walls);
+  player.stride = length && distance ? (player.stride + distance) % 16 : 0;
+}
+
+export function moveTo(
+  player: Player,
+  x: number,
+  y: number,
+  walls: readonly Wall[],
+) {
   const nextX = Math.max(floor.left + 7, Math.min(floor.right - 7, x));
   const nextY = Math.max(floor.top + 9, Math.min(floor.bottom - 9, y));
   const oldX = player.x;
   const oldY = player.y;
   slide(player, nextX, nextY, walls);
-  const distance = Math.hypot(player.x - oldX, player.y - oldY);
-  player.stride = length && distance ? (player.stride + distance) % 16 : 0;
+  return Math.hypot(player.x - oldX, player.y - oldY);
 }
 
 export function walkingLift(player: Player) {

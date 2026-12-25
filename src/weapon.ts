@@ -1,7 +1,7 @@
 import { catalogue, type Gun, type ProjectileGun } from './loadout.ts';
 import { wallHit, noWalls, type Wall } from './walls.ts';
 import type { Enemy } from './enemy.ts';
-import { walkingLift, type Player } from './player.ts';
+import { moveTo, walkingLift, type Player } from './player.ts';
 import { floor } from './room.ts';
 import { colors } from './sprites/palette.ts';
 import { weaponPose } from './sprites/weapon.ts';
@@ -23,6 +23,7 @@ interface Ray {
 interface Shot extends Ray {
   gun: ProjectileGun;
   active: boolean;
+  fresh: boolean;
 }
 
 interface Beam extends Ray {
@@ -61,18 +62,14 @@ function updateHeat(weapon: Weapon, firing: boolean, seconds: number) {
   }
 }
 
-function fire(
-  shots: Shot[],
-  player: Player,
-  spec: ProjectileGun,
-  target?: Target,
-) {
+function acquireShot(shots: Shot[], spec: ProjectileGun) {
   // Reuse slots after a hit or wall impact.
   let i = 0;
   while (i < shots.length && shots[i].active) i++;
   const shot = (shots[i] ??= {
     gun: spec,
     active: false,
+    fresh: false,
     x: 0,
     y: 0,
     dx: 0,
@@ -80,7 +77,7 @@ function fire(
   });
   shot.gun = spec;
   shot.active = true;
-  aim(shot, player, spec, target);
+  shot.fresh = true;
   return shot;
 }
 
@@ -94,11 +91,51 @@ function aim(shot: Ray, player: Player, spec: Gun, target?: Target) {
     const dx = target.x - shot.x;
     const dy = target.y - shot.y;
     const distance = Math.hypot(dx, dy);
-    // Keep the beam pointing forward if the muzzle is already inside the bug.
-    if (distance > (spec.speed === 'instant' ? enemyRadius : 0)) {
+    // Keep firing forward when a long barrel already overlaps the target.
+    const longBarrel = spec.speed === 'instant' || spec.scatter;
+    if (distance > (longBarrel ? enemyRadius : 0)) {
       shot.dx = dx / distance;
       shot.dy = dy / distance;
     }
+  }
+}
+
+function fire(
+  shots: Shot[],
+  player: Player,
+  gun: ProjectileGun,
+  target: Target | undefined,
+  walls: readonly Wall[],
+) {
+  const first = acquireShot(shots, gun);
+  aim(first, player, gun, target);
+  const { x, y, dx, dy } = first;
+  const scatter = gun.scatter;
+  if (
+    wallHit(walls, player, x - player.x, y - player.y, shotRadius) !== Infinity
+  ) {
+    first.active = false;
+  } else if (scatter) {
+    const angleStep =
+      (scatter.spreadDegrees * Math.PI) / (180 * (scatter.pellets - 1));
+    for (let i = 0; i < scatter.pellets; i++) {
+      const pellet = i === 0 ? first : acquireShot(shots, gun);
+      const angle = (i - (scatter.pellets - 1) / 2) * angleStep;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      pellet.x = x;
+      pellet.y = y;
+      pellet.dx = dx * cos - dy * sin;
+      pellet.dy = dx * sin + dy * cos;
+    }
+  }
+  if (scatter) {
+    moveTo(
+      player,
+      player.x - dx * scatter.recoil,
+      player.y - dy * scatter.recoil,
+      walls,
+    );
   }
 }
 
@@ -163,7 +200,6 @@ export function updateWeapon(
   if (laser && weapon.overheated) firing = false;
 
   const interval = 1 / weapon.gun.rate;
-  let fresh: Shot | undefined;
   if (weapon.cooldown > 0) weapon.cooldown -= seconds;
   const beam = weapon.beam;
   beam.length = 0;
@@ -184,17 +220,7 @@ export function updateWeapon(
       }
     }
   } else if (firing && ready && weapon.gun.speed !== 'instant') {
-    fresh = fire(weapon.shots, player, weapon.gun, target);
-    if (
-      wallHit(
-        walls,
-        player,
-        fresh.x - player.x,
-        fresh.y - player.y,
-        shotRadius,
-      ) !== Infinity
-    )
-      fresh.active = false;
+    fire(weapon.shots, player, weapon.gun, target, walls);
   }
   if (firing && ready) {
     weapon.cooldown = interval + Math.min(0, weapon.cooldown);
@@ -204,7 +230,8 @@ export function updateWeapon(
 
   for (const shot of weapon.shots) {
     if (!shot.active) continue;
-    const elapsed = shot === fresh ? interval - weapon.cooldown : seconds;
+    const elapsed = shot.fresh ? interval - weapon.cooldown : seconds;
+    shot.fresh = false;
     const travel = shot.gun.speed * elapsed;
     const impact = wallHit(
       walls,
