@@ -1,3 +1,16 @@
+@font-face {
+  font-family: 'Press Start 2P';
+  src: url('/fonts/press-start-2p.woff2') format('woff2');
+  font-display: swap;
+}
+
+:root {
+  --arcade: 'Press Start 2P', monospace;
+  --panel: #282a36;
+  --edge: #6272a4;
+  --shadow: #151520;
+}
+
 body {
   margin: 0;
   min-height: 100dvh;
@@ -7,13 +20,19 @@ body {
 }
 
 main {
-  --fit: min(100vw, 100dvh * 384 / 224);
+  --fit: min(100vw, 100dvh * 384 / 240);
   width: var(--fit);
   /* Keep pixels uniform whenever the viewport fits the native resolution. */
   width: min(var(--fit), max(384px, round(down, var(--fit), 384px)));
 
-  position: relative;
   container-type: inline-size;
+  box-shadow:
+    0 0 0 3px #080811,
+    0 12px 36px #080811;
+}
+
+.arena {
+  position: relative;
 }
 
 canvas {
@@ -22,39 +41,95 @@ canvas {
   width: 100%;
 }
 
-#health,
-main output {
+#hud {
   --pixel: calc(100cqw / 384);
-  position: absolute;
-  bottom: 0;
-  background: #151520;
+  --text-size: calc(7 * var(--pixel));
+  font-size: var(--pixel);
+  display: flex;
+  align-items: stretch;
+  gap: 3em;
+  height: clamp(16em, 100dvh - 224em, 26em);
+  box-sizing: border-box;
+  padding: clamp(2em, (100dvh - 236em) / 2, 5em) 5em;
+  background: #44475a;
+  box-shadow:
+    inset 0 1em var(--edge),
+    inset 0 -2em var(--panel);
+}
+
+#hud > * {
+  background: var(--shadow);
+  box-shadow:
+    0 var(--pixel) var(--edge),
+    0 calc(-1 * var(--pixel)) #101019;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: calc(5 * var(--pixel));
 }
 
 #health {
   --health: attr(aria-valuenow type(<integer>));
-  left: calc(16 * var(--pixel));
-  font-size: var(--pixel);
-  display: flex;
   gap: 2em;
-  padding: 3em 4em;
 }
 
-main output {
-  padding-inline: 0.6em;
-  font: bold calc(9 * var(--pixel)) / calc(14 * var(--pixel)) monospace;
+#hud:has(#cleanup:not([hidden])) {
+  --text-size: calc(6 * var(--pixel));
+}
+
+#hud output {
+  font: var(--text-size)/1 var(--arcade);
   text-transform: uppercase;
-  color: #8be9fd;
+  white-space: nowrap;
 }
 
 #wave {
-  right: calc(16 * var(--pixel));
+  color: #8be9fd;
 }
 
 #balance {
-  left: 50%;
-  translate: -50% 0;
-  white-space: nowrap;
   color: #f1fa8c;
+}
+
+#hud .weapons {
+  flex: 1;
+  justify-content: space-between;
+  gap: 5em;
+}
+
+.weapons output:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: calc(5 * var(--pixel));
+}
+
+#hud kbd {
+  font: inherit;
+  padding: var(--pixel) calc(2 * var(--pixel));
+  background: #bd93f9;
+  color: var(--shadow);
+  box-shadow: 0 var(--pixel) #7951af;
+}
+
+#cleanup {
+  color: #50fa7b;
+}
+
+#cleanup kbd {
+  background: #50fa7b;
+  box-shadow: 0 var(--pixel) #398358;
+}
+
+#equipped {
+  align-self: stretch;
+  color: #bd93f9;
+}
+
+#equipped span {
+  position: relative;
+  display: grid;
+  align-items: center;
+  height: 100%;
 }
 
 #health span {
@@ -67,9 +142,13 @@ main output {
 }
 
 dialog {
-  background: #282a36;
+  background: var(--panel);
   color: #f8f8f2;
-  border: 3px solid #6272a4;
+  border: 3px solid var(--edge);
+  box-shadow:
+    0 0 0 4px var(--shadow),
+    0 9px 0 4px #101019,
+    inset 0 3px #44475a;
   padding: 1.5rem 2.5rem;
   text-align: center;
   font: bold 1rem monospace;
@@ -79,6 +158,9 @@ dialog::backdrop {
   background: #101019aa;
 }
 h1 {
+  font: 1.5em/1.4 var(--arcade);
+  color: #ff5555;
+  text-shadow: 0 3px var(--shadow);
   margin: 0 0 1rem;
 }
 button {
@@ -89,9 +171,25 @@ button {
   cursor: pointer;
   font: inherit;
   outline-offset: 3px;
+  box-shadow:
+    inset 0 2px #ffffff55,
+    inset 0 -3px #15152055,
+    0 2px var(--shadow);
 }
 button:enabled:hover {
   background: #bd93f9;
+}
+button:enabled:active {
+  translate: 0 2px;
+  box-shadow: inset 0 2px #15152055;
+}
+button:focus-visible,
+select:focus-visible {
+  outline: 2px dashed #f8f8f2;
+}
+dialog form > button {
+  font: 0.875em/1.4 var(--arcade);
+  text-transform: uppercase;
 }
 
 #rewards {
@@ -99,15 +197,14 @@ button:enabled:hover {
   max-width: none;
   box-sizing: border-box;
   padding: 1.25em;
-  font-size: clamp(0.8rem, min(1.8vw, 3.2dvh), 1rem);
+  font-size: clamp(0.8rem, min(1.8vw, 2.4dvh), 1rem);
   text-align: left;
-  box-shadow: 6px 6px #151520;
 }
 
 #rewards h1 {
   color: #8be9fd;
   margin: 0;
-  font-size: 1.45em;
+  font-size: 1.2em;
   text-transform: uppercase;
 }
 
@@ -134,7 +231,7 @@ button:enabled:hover {
   color: #f1fa8c;
 }
 
-#equipped::after {
+#equipped span::after {
   content: '';
   position: absolute;
   inset: auto auto 0 0;
@@ -143,17 +240,7 @@ button:enabled:hover {
   background: #58adff;
 }
 
-#equipped {
-  bottom: auto;
-  top: 0;
-  left: 50%;
-  translate: -50% 0;
-  color: #bd93f9;
-  white-space: nowrap;
-}
-
 #rewards header,
-#offers > div,
 .slots,
 #loadout h2 {
   display: flex;
@@ -166,7 +253,7 @@ button:enabled:hover {
   color: #f1fa8c;
 }
 #rewards h2 {
-  font-size: 1em;
+  font: 0.8em/1.4 var(--arcade);
   color: #bd93f9;
   text-transform: uppercase;
   letter-spacing: 0.07em;
@@ -188,7 +275,9 @@ button:enabled:hover {
   gap: 0.4em;
 }
 #offers > div,
+#special,
 #stats {
+  align-items: center;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 5em;
   row-gap: 0.2em;
@@ -207,6 +296,7 @@ button:enabled:hover {
   background: #383a4b;
   color: #b7b9d0;
   cursor: default;
+  box-shadow: none;
 }
 #rewards small,
 .bars {
@@ -307,45 +397,26 @@ meter::-moz-meter-bar {
     margin-left: 1.6em;
   }
 }
-#cleanup {
-  top: 0;
-  bottom: auto;
-  right: calc(16 * var(--pixel));
-  color: #50fa7b;
-}
-
-#rewards form {
-  display: grid;
-  grid-template-columns: 3fr 2fr;
-  gap: 1em;
+#offers:not(:empty) + #special {
+  margin-top: 0.4em;
 }
 #special {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6em;
-  padding: 0.4em 0.6em;
-  background: #1c1d29;
-  border-left: 3px solid #50fa7b;
   color: #50fa7b;
+  border-color: currentColor;
 }
-#special strong {
-  margin-right: 0.5em;
+#special .gun-details div {
+  margin-top: 0.25em;
+  color: #c7c9dc;
+  font-size: 0.875em;
+  font-weight: 400;
 }
-#special button {
-  flex: 0 0 5em;
+#special button:enabled:not(:hover) {
   background: #50fa7b;
-}
-#special button:enabled:hover {
-  background: #bd93f9;
 }
 #rewards form > button {
   width: 100%;
 }
 @media (width < 660px) {
-  #rewards form {
-    grid-template-columns: 1fr;
-  }
   #rewards {
     padding: 0.8em;
   }
@@ -367,15 +438,12 @@ meter::-moz-meter-bar {
   .slots label {
     min-width: 12em;
   }
-}
-
-@media (width < 740px) {
   .bars {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: 0.3em;
   }
 }
-@media (height < 540px) and (width >= 660px) {
+@media (height < 580px) and (width >= 660px) {
   #rewards {
     padding: 0.75em;
     font-size: 0.8rem;
@@ -386,6 +454,11 @@ meter::-moz-meter-bar {
   }
   #rewards h2 {
     margin-bottom: 0.4em;
+  }
+  #offers > div,
+  #special,
+  #stats {
+    padding-block: 0.25em;
   }
   #stats {
     margin: 0.4em 0;
@@ -415,7 +488,7 @@ meter::-moz-meter-bar {
 
 #heat.overheated {
   /* Keep the warning inside the room at either edge. */
-  left: clamp(30em, var(--x), 100% - 30em);
+  left: clamp(45em, var(--x), 100% - 45em);
 }
 
 #heat.overheated::before {
@@ -433,7 +506,7 @@ meter::-moz-meter-bar {
   bottom: 100%;
   translate: -50% 0;
   padding: 0.15em 0.4em;
-  font: bold 7em monospace;
+  font: 7em/1.3 var(--arcade);
   color: #ff7979;
   background: #151520;
   white-space: nowrap;

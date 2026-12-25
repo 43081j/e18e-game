@@ -58,6 +58,8 @@ showWave();
 let weapon = createWeapon();
 let loadout = createLoadout();
 const equipped = document.querySelector<HTMLOutputElement>('#equipped')!;
+const slotKey = equipped.querySelector('kbd')!;
+const gunName = equipped.querySelector('span')!;
 const heat = document.querySelector<HTMLElement>('#heat')!;
 
 function showHeat() {
@@ -86,7 +88,8 @@ function switchGun(slot: number) {
 function showGun() {
   const version =
     weapon.gun === pnpmVersions[0] ? ` v${weapon.pnpmVersion}` : '';
-  equipped.textContent = `${loadout.active + 1} · ${weapon.gun.name}${version}`;
+  slotKey.textContent = String(loadout.active + 1);
+  gunName.textContent = weapon.gun.name + version;
 }
 switchGun(0);
 

@@ -100,7 +100,6 @@ export function openShop(loadout: Loadout, saved: number) {
     { signal: events.signal },
   );
   offers.replaceChildren();
-  if (!loadout.offers.length) offers.textContent = 'All weapons acquired.';
   for (const gun of loadout.offers) {
     const row = document.createElement('div');
     const buy = document.createElement('button');

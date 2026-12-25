@@ -9,19 +9,25 @@
   </head>
   <body>
     <main>
-      <canvas
-        width="384"
-        height="224"
-        aria-label="Server room. Move with WASD or the arrow keys. Hold Space to fire. Switch weapons with Q or 1 and 2. Press E to use e18e."
-      ></canvas>
-      <div id="health" role="meter" aria-label="Health" aria-valuemin="0"></div>
-      <div id="heat" role="meter" aria-label="Laser heat" aria-valuemin="0" aria-valuemax="100" hidden>
-        <span>Build failed</span>
+      <header id="hud">
+        <div id="health" role="meter" aria-label="Health" aria-valuemin="0"></div>
+        <div class="weapons">
+          <output id="equipped"><kbd></kbd><span></span></output>
+          <output id="cleanup" hidden><kbd>E</kbd>e18e</output>
+        </div>
+        <output id="balance" aria-label="KB saved"></output>
+        <output id="wave"></output>
+      </header>
+      <div class="arena">
+        <canvas
+          width="384"
+          height="224"
+          aria-label="Server room. Move with WASD or the arrow keys. Hold Space to fire. Switch weapons with Q or 1 and 2. Press E to use e18e."
+        ></canvas>
+        <div id="heat" role="meter" aria-label="Laser heat" aria-valuemin="0" aria-valuemax="100" hidden>
+          <span>Build failed</span>
+        </div>
       </div>
-      <output id="cleanup" hidden>[E] e18e</output>
-      <output id="equipped"></output>
-      <output id="balance" aria-label="KB saved"></output>
-      <output id="wave"></output>
     </main>
     <dialog id="rewards" aria-labelledby="summary">
       <header>
@@ -51,6 +57,13 @@
         <section>
           <h2>Weapon shop</h2>
           <div id="offers"></div>
+          <div id="special">
+            <div class="gun-details">
+              <strong>e18e</strong><small>Single-use bomb</small>
+              <div>Press E to clear all active enemies</div>
+            </div>
+            <button type="button"></button>
+          </div>
         </section>
       </div>
       <section id="loadout">
@@ -68,10 +81,6 @@
         <div id="stats"></div>
       </section>
       <form method="dialog">
-        <div id="special">
-          <span><strong>e18e</strong> <small>E · Clear all active enemies once</small></span>
-          <button type="button"></button>
-        </div>
         <button autofocus>Next wave</button>
       </form>
     </dialog>
