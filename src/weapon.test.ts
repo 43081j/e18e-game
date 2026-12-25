@@ -168,7 +168,7 @@ test.each([30, 60, 144])(
     const enemy = createEnemy(player.x, player.y + 50);
     enemy.health = 50;
     const enemies = [enemy];
-    for (let i = 0; i < 2 * fps; i++)
+    for (let i = 0; i < Math.ceil(1.9 * fps); i++)
       updateWeapon(weapon, player, true, 1 / fps, enemy, enemies);
     expect(weapon.overheated).toBe(true);
     expect(weapon.heat).toBe(1);
@@ -188,7 +188,7 @@ test.each([30, 60, 144])(
 test('releasing the trigger cools the laser between bursts', () => {
   const player = createPlayer();
   const weapon = laser();
-  for (let i = 0; i < 20; i++) updateWeapon(weapon, player, true, 0.05);
+  for (let i = 0; i < 19; i++) updateWeapon(weapon, player, true, 0.05);
   expect(weapon.heat).toBeCloseTo(0.5);
   for (let i = 0; i < 10; i++) updateWeapon(weapon, player, false, 0.05);
   expect(weapon.heat).toBeCloseTo(0.25);
@@ -202,7 +202,7 @@ test('switching lets the pistol fire while the laser remains locked', () => {
   const player = createPlayer();
   const weapon = laser();
   const gun = weapon.gun;
-  for (let i = 0; i < 40; i++) updateWeapon(weapon, player, true, 0.05);
+  for (let i = 0; i < 38; i++) updateWeapon(weapon, player, true, 0.05);
   weapon.gun = catalogue[0];
   updateWeapon(weapon, player, true, 0.05);
   expect(weapon.shots[0].active).toBe(true);

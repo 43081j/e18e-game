@@ -9,9 +9,9 @@ import type { Target } from './targeting.ts';
 
 const enemyRadius = 7;
 const shotRadius = 2;
-const heatUpSeconds = 2;
+const heatUpSeconds = 1.9;
 const coolDownSeconds = 2;
-const heatTolerance = 1e-9;
+const timingTolerance = 1e-9;
 
 interface Ray {
   x: number;
@@ -48,13 +48,13 @@ type Weapon = ReturnType<typeof createWeapon>;
 function updateHeat(weapon: Weapon, firing: boolean, seconds: number) {
   if (firing && !weapon.overheated) {
     weapon.heat += seconds / heatUpSeconds;
-    if (weapon.heat >= 1 - heatTolerance) {
+    if (weapon.heat >= 1 - timingTolerance) {
       weapon.heat = 1;
       weapon.overheated = true;
     }
   } else if (weapon.heat > 0) {
     weapon.heat -= seconds / coolDownSeconds;
-    if (weapon.heat <= heatTolerance) {
+    if (weapon.heat <= timingTolerance) {
       weapon.heat = 0;
       weapon.overheated = false;
     }
@@ -167,7 +167,7 @@ export function updateWeapon(
   if (weapon.cooldown > 0) weapon.cooldown -= seconds;
   const beam = weapon.beam;
   beam.length = 0;
-  const ready = weapon.cooldown <= 0;
+  const ready = weapon.cooldown <= timingTolerance;
   if (firing && weapon.gun.speed === 'instant') {
     // Track every frame, but apply damage only at the weapon's tick rate.
     aim(beam, player, weapon.gun, target);
@@ -197,7 +197,7 @@ export function updateWeapon(
       fresh.active = false;
   }
   if (firing && ready) {
-    weapon.cooldown += interval;
+    weapon.cooldown = interval + Math.min(0, weapon.cooldown);
   } else if (!firing) {
     weapon.cooldown = Math.max(0, weapon.cooldown);
   }
