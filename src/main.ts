@@ -1,4 +1,4 @@
-import { createLoadout, slowdown } from './loadout.ts';
+import { createLoadout } from './loadout.ts';
 import { openShop } from './shop.ts';
 import { drawEnemy, moveEnemy, findContact } from './enemy.ts';
 import {
@@ -173,7 +173,7 @@ const frame: FrameRequestCallback = (time) => {
   previous = time;
   const { routes } = wave;
   const { walls } = routes;
-  movePlayer(player, keys, seconds, walls, 1 - slowdown(weapon.gun) / 100);
+  movePlayer(player, keys, seconds, walls, weapon.gun.mobility / 100);
   updateRoutes(routes, player);
   updateWave(wave, player, seconds);
   // Keep animating after the last kill without affecting the time bonus.

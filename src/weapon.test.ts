@@ -18,15 +18,21 @@ test('shots follow the last facing direction and keep it after a turn', () => {
   expect(shot.x - x).toBeCloseTo(y - shot.y);
 });
 
-test.each([30, 60, 144])('held fire maintains its rate at %i fps', (fps) => {
-  const player = createPlayer();
-  player.x = 32;
-  player.facing = { x: 1, y: 0 };
-  const weapon = createWeapon();
-  for (let i = 0; i < fps; i++) updateWeapon(weapon, player, true, 1 / fps);
-  expect(weapon.shots).toHaveLength(5);
-  for (const shot of weapon.shots) expect(shot.active).toBe(true);
-});
+for (const name of ['Pistol', 'Vite']) {
+  test.each([30, 60, 144])(
+    `${name} maintains its fire rate at %i fps`,
+    (fps) => {
+      const player = createPlayer();
+      player.x = 32;
+      player.facing = { x: 1, y: 0 };
+      const weapon = createWeapon();
+      weapon.gun = catalogue.find((gun) => gun.name === name)!;
+      for (let i = 0; i < fps; i++) updateWeapon(weapon, player, true, 1 / fps);
+      expect(weapon.shots).toHaveLength(weapon.gun.rate);
+      for (const shot of weapon.shots) expect(shot.active).toBe(true);
+    },
+  );
+}
 
 test('tapping respects cooldown and expired shots are reused', () => {
   const player = createPlayer();

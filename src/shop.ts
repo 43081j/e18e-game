@@ -3,7 +3,6 @@ import {
   equip,
   purchase,
   rollOffers,
-  slowdown,
   type Gun,
   type Loadout,
 } from './loadout.ts';
@@ -13,6 +12,7 @@ const budget = document.querySelector('#budget')!;
 const slots = document.querySelectorAll<HTMLSelectElement>('#loadout select');
 const stats = document.querySelector('#stats')!;
 
+const maxMobility = Math.max(...catalogue.map((gun) => gun.mobility));
 const maxDamage = Math.max(...catalogue.map((gun) => gun.damage));
 const maxRate = Math.max(...catalogue.map((gun) => gun.rate));
 const maxSpeed = Math.max(
@@ -60,7 +60,7 @@ function details(gun: Gun) {
     gun.speed === 'instant'
       ? stat('Velocity', maxSpeed, maxSpeed, '', 'Instant')
       : stat('Velocity', gun.speed, maxSpeed, ' px/s'),
-    stat('Mobility', 100 - slowdown(gun), 100, '% movement speed'),
+    stat('Mobility', gun.mobility, maxMobility, '% movement speed'),
   );
   const heading = document.createElement('span');
   heading.append(title);

@@ -2,6 +2,7 @@ import { esbuild } from './sprites/esbuild.ts';
 import { knip } from './sprites/knip.ts';
 import { pistol } from './sprites/pistol.ts';
 import { rolldown } from './sprites/rolldown.ts';
+import { vite } from './sprites/vite.ts';
 import { webpack } from './sprites/webpack.ts';
 import { colors } from './sprites/palette.ts';
 import type { WeaponSprites } from './sprites/weapon.ts';
@@ -16,14 +17,14 @@ interface GunStats {
   preferLowHealth?: boolean;
   longBarrel?: boolean;
   price: number;
-  size: number;
+  mobility: number;
   damage: number;
   rate: number;
 }
 
 export type ProjectileGun = GunStats & {
   speed: number;
-  projectileStyle: 'standard' | 'tracer' | 'bundle';
+  projectileStyle: 'standard' | 'tracer' | 'bundle' | 'v';
   chargeTime?: number;
   blastRadius?: number;
   radius?: number;
@@ -31,13 +32,13 @@ export type ProjectileGun = GunStats & {
 };
 export type Gun = ProjectileGun | (GunStats & { speed: 'instant' });
 
-// Provisional values for testing the shop. Prices in KB, install sizes in MB.
+// Prices in KB, mobility as a percentage of base movement speed.
 export const catalogue: readonly Gun[] = [
   {
     sprites: pistol,
     name: 'Pistol',
     price: 0,
-    size: 0,
+    mobility: 100,
     damage: 1,
     rate: 5,
     speed: 220,
@@ -45,15 +46,18 @@ export const catalogue: readonly Gun[] = [
     color: colors.f,
   },
   {
-    sprites: pistol,
-    name: 'Repeater',
-    price: 40,
-    size: 30,
+    sprites: vite,
+    longBarrel: true,
+    name: 'Vite',
+    effect: 'Rapid fire · +10% speed',
+    description: 'Hot module replacement. Cold start optional.',
+    price: 90,
+    mobility: 110,
     damage: 1,
     rate: 8,
-    speed: 220,
-    projectileStyle: 'standard',
-    color: colors.b,
+    speed: 300,
+    projectileStyle: 'v',
+    color: colors.d,
   },
   {
     sprites: knip,
@@ -62,7 +66,7 @@ export const catalogue: readonly Gun[] = [
     effect: 'Executes at 2 HP or less',
     description: "You weren't using that anyway.",
     price: 150,
-    size: 25,
+    mobility: 95,
     damage: 1,
     rate: 3,
     speed: 540,
@@ -78,7 +82,7 @@ export const catalogue: readonly Gun[] = [
     effect: 'Piercing laser',
     description: 'No configuration necessary.',
     price: 300,
-    size: 5,
+    mobility: 99,
     damage: 1,
     rate: 6,
     speed: 'instant',
@@ -91,7 +95,7 @@ export const catalogue: readonly Gun[] = [
     effect: 'Auto shotgun · 5 pellets',
     description: 'Written in Rust. Please allow additional disk space.',
     price: 350,
-    size: 125,
+    mobility: 75,
     damage: 1,
     rate: 3,
     speed: 280,
@@ -106,7 +110,7 @@ export const catalogue: readonly Gun[] = [
     effect: 'Explosive bundles',
     description: '98% emitting.',
     price: 250,
-    size: 150,
+    mobility: 70,
     damage: 3,
     rate: 1,
     speed: 120,
@@ -163,8 +167,4 @@ export function purchase(loadout: Loadout, gun: Gun, saved: number) {
     equip(loadout, loadout.active, gun);
   }
   return true;
-}
-
-export function slowdown(gun: Gun) {
-  return Math.min(30, gun.size / 5);
 }

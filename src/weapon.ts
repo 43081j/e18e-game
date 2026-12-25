@@ -1,5 +1,6 @@
 import { blastDuration, drawBlast } from './blast.ts';
 import { drawSprite } from './sprites/draw.ts';
+import { viteShot } from './sprites/vite.ts';
 import { bundle } from './sprites/webpack.ts';
 import { catalogue, type Gun, type ProjectileGun } from './loadout.ts';
 import { wallHit, noWalls, type Wall } from './walls.ts';
@@ -386,6 +387,10 @@ export function drawShots(ctx: CanvasRenderingContext2D, weapon: Weapon) {
     if (!shot.active) continue;
     const x = Math.round(shot.x);
     const y = Math.round(shot.y);
+    if (shot.gun.projectileStyle === 'v') {
+      drawSprite(ctx, viteShot, x - 3, y - 3);
+      continue;
+    }
     if (shot.gun.projectileStyle === 'bundle') {
       drawSprite(ctx, bundle, x - 5, y - 5);
       continue;

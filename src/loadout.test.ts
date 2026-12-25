@@ -5,7 +5,6 @@ import {
   equip,
   purchase,
   rollOffers,
-  slowdown,
 } from './loadout.ts';
 import { createWeapon, updateWeapon } from './weapon.ts';
 import { createPlayer } from './player.ts';
@@ -49,7 +48,7 @@ test('a shot keeps its damage and speed after switching weapons', () => {
   const launcher = catalogue.find((gun) => gun.name === 'Webpack')!;
   if (launcher.speed === 'instant') throw new Error('Expected a projectile');
   weapon.gun = launcher;
-  expect(slowdown(launcher)).toBeGreaterThan(slowdown(catalogue[0]));
+  expect(launcher.mobility).toBeLessThan(catalogue[0].mobility);
   updateWeapon(weapon, player, true, 0);
   for (let i = 0; i < 10; i++) updateWeapon(weapon, player, false, 0.05);
   const shot = weapon.shots[0];
