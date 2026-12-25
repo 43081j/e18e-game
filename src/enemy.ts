@@ -1,12 +1,21 @@
-import { waypoint, type Routes } from './walls.ts';
+import { waypoint, widerRoutes, type Routes } from './walls.ts';
 import type { Player } from './player.ts';
 import { floor } from './room.ts';
 import { damageFlash } from './sprites/palette.ts';
 import { drawSprite } from './sprites/draw.ts';
+import * as bundle from './sprites/bundle.ts';
 import * as dependency from './sprites/dependency.ts';
 import * as microdependency from './sprites/microdependency.ts';
 
+export const bundleRadius = 11;
+export const bundleHealth = 8;
 const types = {
+  bundle: {
+    health: bundleHealth,
+    speed: 22,
+    radius: bundleRadius,
+    sprites: bundle,
+  },
   dependency: { health: 3, speed: 36, radius: 7, sprites: dependency },
   microdependency: {
     health: 1,
@@ -29,6 +38,7 @@ export function createEnemy(
     y,
     stride: 0,
     kind,
+    opened: false,
     health: types[kind].health,
     radius: types[kind].radius,
     flash: 0,
@@ -44,10 +54,19 @@ export function moveEnemy(
   routes?: Routes,
 ) {
   enemy.flash = Math.max(0, enemy.flash - seconds);
+  if (routes && enemy.radius > routes.padding) {
+    routes = widerRoutes(routes, enemy.radius, player);
+  }
   const target = routes ? waypoint(routes, enemy, player) : player;
   const dx = target.x - enemy.x;
   const dy = target.y - enemy.y;
-  const stop = target === player ? playerRadius + enemy.radius : 0;
+  const contact = playerRadius + enemy.radius;
+  if (
+    target === routes?.goal &&
+    Math.hypot(enemy.x - player.x, enemy.y - player.y) <= contact
+  )
+    return;
+  const stop = target === player ? contact : 0;
   const distance = Math.hypot(dx, dy);
   if (distance <= stop) return;
 
@@ -78,6 +97,7 @@ export function drawEnemy(ctx: CanvasRenderingContext2D, enemy: Enemy) {
   const x = Math.round(enemy.x);
   const y = Math.round(enemy.y);
   const { legs, shell } = types[enemy.kind].sprites;
+  const body = enemy.opened ? bundle.opened : shell;
   const left = x - shell[0].length / 2;
   const step = Math.floor(enemy.stride / 4);
   ctx.fillStyle = '#10101988';
@@ -89,5 +109,5 @@ export function drawEnemy(ctx: CanvasRenderingContext2D, enemy: Enemy) {
   );
   const tint = enemy.flash > 0 ? damageFlash : undefined;
   drawSprite(ctx, legs[step], left, y + 1, tint);
-  drawSprite(ctx, shell, left, y - shell.length + 4 - step, tint);
+  drawSprite(ctx, body, left, y - body.length + 4 - step, tint);
 }

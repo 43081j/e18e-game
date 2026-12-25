@@ -8,6 +8,7 @@ const startingEnemies = 3;
 const spawnInterval = 0.8;
 const minimumDistance = 80;
 const swarmInterval = 5;
+const firstBundleWave = 4;
 const swarmSpacing = 16;
 const left = floor.left + 24;
 const right = floor.right - 24;
@@ -55,6 +56,8 @@ function spawn(wave: Wave, player: Player) {
         createEnemy(x - swarmSpacing, y, 'microdependency'),
         createEnemy(x + swarmSpacing, y, 'microdependency'),
       );
+    } else if (wave.number >= firstBundleWave && wave.pending === 3) {
+      wave.enemies.push(createEnemy(x, y, 'bundle'));
     } else {
       wave.enemies.push(createEnemy(x, y));
     }

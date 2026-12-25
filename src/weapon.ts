@@ -1,4 +1,5 @@
 import { blastDuration, drawBlast } from './blast.ts';
+import { splitBundles } from './bundle.ts';
 import { chainDuration, drawChain, nextLink } from './chain.ts';
 import { drawSprite } from './sprites/draw.ts';
 import { drawPackage } from './sprites/pnpm.ts';
@@ -384,6 +385,7 @@ export function updateWeapon(
     shot.fresh = false;
     advanceShot(shot, elapsed, enemies, walls, weapon.kills);
   }
+  if (enemies) splitBundles(enemies, weapon.kills, player, walls);
 }
 
 function advanceShot(

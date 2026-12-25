@@ -92,8 +92,8 @@ export function slide(
   player.y += dy * Math.min(1, wallHit(walls, player, 0, dy, clearance));
 }
 
-function clear(walls: readonly Wall[], a: Point, b: Point) {
-  return wallHit(walls, a, b.x - a.x, b.y - a.y, clearance) === Infinity;
+function clear(walls: readonly Wall[], a: Point, b: Point, padding: number) {
+  return wallHit(walls, a, b.x - a.x, b.y - a.y, padding) === Infinity;
 }
 
 interface Corner extends Point {
@@ -102,21 +102,31 @@ interface Corner extends Point {
   visited: boolean;
 }
 
-export function createRoutes(walls: readonly Wall[] = layouts[0]) {
+export function createRoutes(
+  walls: readonly Wall[] = layouts[0],
+  padding = clearance,
+) {
   const corners: Corner[] = [];
   for (const w of walls) {
-    for (const x of [w.left - clearance, w.right + clearance]) {
-      for (const y of [w.top - clearance, w.bottom + clearance]) {
+    for (const x of [w.left - padding, w.right + padding]) {
+      for (const y of [w.top - padding, w.bottom + padding]) {
         corners.push({ x, y, links: [], distance: Infinity, visited: false });
       }
     }
   }
   for (const a of corners) {
     for (const b of corners) {
-      if (a !== b && clear(walls, a, b)) a.links.push(b);
+      if (a !== b && clear(walls, a, b, padding)) a.links.push(b);
     }
   }
-  return { walls, corners, playerX: NaN, playerY: NaN };
+  return {
+    walls,
+    corners,
+    padding,
+    goal: { x: NaN, y: NaN },
+    playerX: NaN,
+    playerY: NaN,
+  };
 }
 
 export type Routes = ReturnType<typeof createRoutes>;
@@ -126,11 +136,29 @@ export function updateRoutes(routes: Routes, player: Point) {
   if (player.x === routes.playerX && player.y === routes.playerY) return;
   routes.playerX = player.x;
   routes.playerY = player.y;
-  const { walls, corners } = routes;
+  const { walls, corners, goal, padding } = routes;
+  goal.x = player.x;
+  goal.y = player.y;
+  // The player can hug a wall more closely than a large enemy can.
+  if (padding > clearance) {
+    for (const w of walls) {
+      if (
+        goal.x <= w.left - padding ||
+        goal.x >= w.right + padding ||
+        goal.y <= w.top - padding ||
+        goal.y >= w.bottom + padding
+      )
+        continue;
+      if (goal.x < w.left) goal.x = w.left - padding;
+      else if (goal.x > w.right) goal.x = w.right + padding;
+      else if (goal.y < w.top) goal.y = w.top - padding;
+      else goal.y = w.bottom + padding;
+    }
+  }
   for (const c of corners) {
     c.visited = false;
-    c.distance = clear(walls, c, player)
-      ? Math.hypot(c.x - player.x, c.y - player.y)
+    c.distance = clear(walls, c, goal, padding)
+      ? Math.hypot(c.x - goal.x, c.y - goal.y)
       : Infinity;
   }
   for (let i = 0; i < corners.length; i++) {
@@ -150,17 +178,34 @@ export function updateRoutes(routes: Routes, player: Point) {
   }
 }
 
+const wider = new WeakMap<Routes, Routes>();
+
+export function widerRoutes(routes: Routes, radius: number, player: Point) {
+  let graph = wider.get(routes);
+  if (graph?.padding !== radius) {
+    graph = createRoutes(routes.walls, radius);
+    wider.set(routes, graph);
+  }
+  updateRoutes(graph, player);
+  return graph;
+}
+
 export function waypoint(
-  { walls, corners }: Routes,
+  { walls, corners, padding, goal }: Routes,
   enemy: Point,
   player: Point,
 ) {
-  if (clear(walls, enemy, player)) return player;
+  if (clear(walls, enemy, player, padding)) return player;
+  if (padding > clearance && clear(walls, enemy, goal, padding)) return goal;
   let best = Infinity;
   let target = enemy;
   for (const c of corners) {
     const distance = Math.hypot(enemy.x - c.x, enemy.y - c.y);
-    if (distance && distance + c.distance < best && clear(walls, enemy, c)) {
+    if (
+      distance &&
+      distance + c.distance < best &&
+      clear(walls, enemy, c, padding)
+    ) {
       best = distance + c.distance;
       target = c;
     }
