@@ -1,8 +1,8 @@
 import { esbuild } from './sprites/esbuild.ts';
 import { knip } from './sprites/knip.ts';
-import { pistol } from './sprites/pistol.ts';
 import { pnpm } from './sprites/pnpm.ts';
 import { rolldown } from './sprites/rolldown.ts';
+import { vanillaJS } from './sprites/vanilla-js.ts';
 import { vite } from './sprites/vite.ts';
 import { webStandards } from './sprites/web-standards.ts';
 import { webpack } from './sprites/webpack.ts';
@@ -85,8 +85,9 @@ export const pnpmVersions: readonly ProjectileGun[] = [
 // Prices in KB, mobility as a percentage of base movement speed.
 export const catalogue: readonly Gun[] = [
   {
-    sprites: pistol,
-    name: 'Pistol',
+    sprites: vanillaJS,
+    name: 'Vanilla JS',
+    description: 'No dependencies. No surprises.',
     price: 0,
     mobility: 100,
     damage: 1,

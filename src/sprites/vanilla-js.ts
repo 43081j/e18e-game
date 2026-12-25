@@ -1,6 +1,6 @@
 import type { WeaponSprites } from './weapon.ts';
 
-export const pistol: WeaponSprites = {
+export const vanillaJS: WeaponSprites = {
   right: {
     left: 0,
     top: 0,

@@ -18,7 +18,7 @@ test('shots follow the last facing direction and keep it after a turn', () => {
   expect(shot.x - x).toBeCloseTo(y - shot.y);
 });
 
-for (const name of ['Pistol', 'Vite']) {
+for (const name of ['Vanilla JS', 'Vite']) {
   test.each([30, 60, 144])(
     `${name} maintains its fire rate at %i fps`,
     (fps) => {
@@ -126,7 +126,7 @@ test.each([30, 60, 144])(
   },
 );
 
-test('the beam pierces aligned bugs and stops at cover', () => {
+test('the beam pierces aligned dependencies and stops at cover', () => {
   const player = createPlayer();
   player.facing = { x: 1, y: 0 };
   const weapon = laser();
@@ -204,7 +204,7 @@ test('releasing the trigger cools the laser between bursts', () => {
   expect(weapon.heat).toBe(0);
 });
 
-test('switching lets the pistol fire while the laser remains locked', () => {
+test('switching lets Vanilla JS fire while the laser remains locked', () => {
   const player = createPlayer();
   const weapon = laser();
   const gun = weapon.gun;
@@ -286,34 +286,34 @@ test('partial cover blocks only the pellets that cross it', () => {
   ]);
 });
 
-test('Knip wounds a full-health bug and executes it on the next hit', () => {
+test('Knip wounds a full-health dependency and executes it on the next hit', () => {
   const weapon = createWeapon();
   weapon.gun = catalogue.find((gun) => gun.name === 'Knip')!;
   const player = createPlayer();
-  const bug = createEnemy(player.x, player.y + 56);
-  const enemies = [bug];
-  updateWeapon(weapon, player, true, 0, bug, enemies);
+  const dependency = createEnemy(player.x, player.y + 56);
+  const enemies = [dependency];
+  updateWeapon(weapon, player, true, 0, dependency, enemies);
   for (let i = 0; i < 7; i++)
     updateWeapon(weapon, player, false, 0.05, undefined, enemies);
-  expect(bug.health).toBe(2);
-  updateWeapon(weapon, player, true, 0, bug, enemies);
+  expect(dependency.health).toBe(2);
+  updateWeapon(weapon, player, true, 0, dependency, enemies);
   weapon.gun = catalogue[0];
   for (let i = 0; i < 2; i++)
     updateWeapon(weapon, player, false, 0.05, undefined, enemies);
-  expect(bug.health).toBe(0);
+  expect(dependency.health).toBe(0);
   expect(enemies).toHaveLength(0);
 });
 
-test('a pistol round reusing a Knip shot cannot execute a wounded bug', () => {
+test('a Vanilla JS round reusing a Knip shot cannot execute a wounded dependency', () => {
   const weapon = createWeapon();
   const player = createPlayer();
-  const bug = createEnemy(player.x, player.y + 15);
-  bug.health = 2;
+  const dependency = createEnemy(player.x, player.y + 15);
+  dependency.health = 2;
   weapon.gun = catalogue.find((gun) => gun.name === 'Knip')!;
-  const enemies = [bug];
-  updateWeapon(weapon, player, true, 0, bug, enemies);
+  const enemies = [dependency];
+  updateWeapon(weapon, player, true, 0, dependency, enemies);
   expect(enemies).toHaveLength(0);
-  const other = createEnemy(bug.x, bug.y);
+  const other = createEnemy(dependency.x, dependency.y);
   other.health = 2;
   weapon.gun = catalogue[0];
   updateWeapon(weapon, player, false, 0.4);

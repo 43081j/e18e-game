@@ -23,7 +23,7 @@ test('includes both edges of the cone after stopping on a diagonal', () => {
   expect(selectTarget(player, [{ x: up.x + 1, y: up.y }])).toBeUndefined();
 });
 
-test('low-health targeting prefers wounded bugs, then distance, then insertion order', () => {
+test('low-health targeting prefers wounded dependencies, then distance, then insertion order', () => {
   const player = createPlayer();
   const near = { x: 192, y: 140, health: 3 };
   const far = { x: 162, y: 180, health: 2 };

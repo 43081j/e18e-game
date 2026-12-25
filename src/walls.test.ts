@@ -16,7 +16,7 @@ test('the player slides along cover without crossing it', () => {
   expect(player.y).toBeGreaterThan(120);
 });
 
-test('a bug goes around cover and reaches the player', () => {
+test('a dependency goes around cover and reaches the player', () => {
   const player = createPlayer();
   const enemy = createEnemy(272, 120);
   const routes = createRoutes(walls);

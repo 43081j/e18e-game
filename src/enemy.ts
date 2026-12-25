@@ -3,7 +3,7 @@ import type { Player } from './player.ts';
 import { floor } from './room.ts';
 import { damageFlash } from './sprites/palette.ts';
 import { drawSprite } from './sprites/draw.ts';
-import { legs, shell } from './sprites/package-bug.ts';
+import { legs, shell } from './sprites/dependency.ts';
 
 const speed = 36;
 const contactDistance = 15;
