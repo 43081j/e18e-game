@@ -12,6 +12,8 @@ interface GunStats {
   effect?: string;
   description?: string;
   executeAt?: number;
+  preferLowHealth?: boolean;
+  longBarrel?: boolean;
   price: number;
   size: number;
   damage: number;
@@ -20,6 +22,7 @@ interface GunStats {
 
 export type ProjectileGun = GunStats & {
   speed: number;
+  projectileStyle: 'standard' | 'tracer';
   scatter?: { pellets: number; spreadDegrees: number; recoil: number };
 };
 export type Gun = ProjectileGun | (GunStats & { speed: 'instant' });
@@ -34,6 +37,7 @@ export const catalogue: readonly Gun[] = [
     damage: 1,
     rate: 5,
     speed: 220,
+    projectileStyle: 'standard',
     color: colors.f,
   },
   {
@@ -44,10 +48,12 @@ export const catalogue: readonly Gun[] = [
     damage: 1,
     rate: 8,
     speed: 220,
+    projectileStyle: 'standard',
     color: colors.b,
   },
   {
     sprites: knip,
+    longBarrel: true,
     name: 'Knip',
     effect: 'Executes at 2 HP or less',
     description: "You weren't using that anyway.",
@@ -56,11 +62,14 @@ export const catalogue: readonly Gun[] = [
     damage: 1,
     rate: 3,
     speed: 540,
+    projectileStyle: 'tracer',
     color: colors.b,
     executeAt: 2,
+    preferLowHealth: true,
   },
   {
     sprites: esbuild,
+    longBarrel: true,
     name: 'esbuild',
     effect: 'Piercing laser',
     description: 'No configuration necessary.',
@@ -73,6 +82,7 @@ export const catalogue: readonly Gun[] = [
   },
   {
     sprites: rolldown,
+    longBarrel: true,
     name: 'Rolldown',
     effect: 'Auto shotgun · 5 pellets',
     description: 'Written in Rust. Please allow additional disk space.',
@@ -81,6 +91,7 @@ export const catalogue: readonly Gun[] = [
     damage: 1,
     rate: 3,
     speed: 280,
+    projectileStyle: 'standard',
     color: colors.n,
     scatter: { pellets: 5, spreadDegrees: 40, recoil: 2 },
   },
@@ -92,6 +103,7 @@ export const catalogue: readonly Gun[] = [
     damage: 3,
     rate: 4,
     speed: 180,
+    projectileStyle: 'standard',
     color: colors['3'],
   },
 ];

@@ -92,9 +92,7 @@ function aim(shot: Ray, player: Player, spec: Gun, target?: Target) {
     const dy = target.y - shot.y;
     const distance = Math.hypot(dx, dy);
     // Keep firing forward when a long barrel already overlaps the target.
-    const longBarrel =
-      spec.speed === 'instant' || spec.scatter || spec.executeAt;
-    if (distance > (longBarrel ? enemyRadius : 0)) {
+    if (distance > (spec.longBarrel ? enemyRadius : 0)) {
       shot.dx = dx / distance;
       shot.dy = dy / distance;
     }
@@ -304,7 +302,7 @@ export function drawShots(ctx: CanvasRenderingContext2D, weapon: Weapon) {
     if (!shot.active) continue;
     const x = Math.round(shot.x);
     const y = Math.round(shot.y);
-    if (shot.gun.executeAt) {
+    if (shot.gun.projectileStyle === 'tracer') {
       ctx.fillStyle = shot.gun.color;
       for (let i = 0; i < 10; i++)
         ctx.fillRect(
@@ -317,7 +315,7 @@ export function drawShots(ctx: CanvasRenderingContext2D, weapon: Weapon) {
       ctx.fillRect(x - 1, y - 1, 2, 2);
       continue;
     }
-    ctx.fillStyle = '#6272a4';
+    ctx.fillStyle = colors.g;
     ctx.fillRect(
       x - Math.round(shot.dx * 4) - 1,
       y - Math.round(shot.dy * 4) - 1,
