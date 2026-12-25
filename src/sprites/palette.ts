@@ -32,6 +32,8 @@ export const colors: Record<string, string> = {
   t: '#bfce56',
   u: '#7cb560',
   v: '#482a75',
+  w: '#34334b',
+  x: '#c6c8e1',
 };
 
 export const damageFlash = colors['h'];

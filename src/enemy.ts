@@ -59,6 +59,27 @@ export function createEnemy(
 
 export type Enemy = ReturnType<typeof createEnemy>;
 
+export function damageEnemy(
+  enemies: Enemy[],
+  index: number,
+  attack: { damage: number; executeAt?: number },
+  kills: Enemy[],
+) {
+  const enemy = enemies[index];
+  enemy.health =
+    enemy.health <= (attack.executeAt ?? 0)
+      ? 0
+      : Math.max(0, enemy.health - attack.damage);
+  enemy.flash = 0.08;
+  if (enemy.health === 0) {
+    // Chains stay in head-to-tail order. The next segment now leads its own group.
+    const next = enemies[index + 1];
+    if (next?.link?.ahead === enemy) next.link = undefined;
+    kills.push(enemy);
+    enemies.splice(index, 1);
+  }
+}
+
 export function moveEnemy(
   enemy: Enemy,
   player: Player,

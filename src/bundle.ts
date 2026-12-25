@@ -63,17 +63,23 @@ export function splitBundles(
   walls: readonly Wall[],
 ) {
   for (const enemy of enemies) {
-    if (
-      enemy.kind !== 'bundle' ||
-      enemy.opened ||
-      enemy.health > bundleHealth / 2
-    )
-      continue;
-    enemy.opened = true;
-    release(enemy, 2, enemies, player, walls);
+    if (enemy.kind === 'bundle') splitBundle(enemy, enemies, player, walls);
   }
   for (const enemy of kills) {
-    if (enemy.kind === 'bundle')
-      release(enemy, enemy.opened ? 2 : 4, enemies, player, walls);
+    if (enemy.kind === 'bundle') splitBundle(enemy, enemies, player, walls);
+  }
+}
+
+export function splitBundle(
+  enemy: Enemy,
+  enemies: Enemy[],
+  player: Player,
+  walls: readonly Wall[],
+) {
+  if (!enemy.health)
+    release(enemy, enemy.opened ? 2 : 4, enemies, player, walls);
+  else if (!enemy.opened && enemy.health <= bundleHealth / 2) {
+    enemy.opened = true;
+    release(enemy, 2, enemies, player, walls);
   }
 }

@@ -35,6 +35,34 @@ main {
   position: relative;
 }
 
+#contributor {
+  position: absolute;
+  left: 50%;
+  top: 1em;
+  translate: -50% 0;
+  font: calc(7 * 100cqw / 384)/1 var(--arcade);
+  white-space: nowrap;
+  padding: 0.65em;
+  background: var(--shadow);
+  color: #50fa7b;
+  pointer-events: none;
+  animation: announce 1.4s forwards;
+
+  strong {
+    color: #ff79c6;
+    font-weight: normal;
+  }
+}
+
+@keyframes announce {
+  80% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 canvas {
   image-rendering: pixelated;
   display: block;

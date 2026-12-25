@@ -1,3 +1,5 @@
+import { drawPickup, updatePickup } from './pickup.ts';
+import { drawContributor, updateContributor } from './contributor.ts';
 import { fireSlop } from './ai-slop.ts';
 import { drawEnemyShots, updateEnemyShots } from './enemy-shots.ts';
 import { drawLinks } from './dependency-chain.ts';
@@ -38,6 +40,8 @@ const room = new OffscreenCanvas(canvas.width, canvas.height);
 const background = room.getContext('2d');
 if (!background) throw new Error('Offscreen Canvas 2D unavailable');
 
+const contributor = document.querySelector<HTMLElement>('#contributor')!;
+const contributorName = contributor.querySelector('strong')!;
 const health = document.querySelector<HTMLElement>('#health')!;
 const gameOver = document.querySelector<HTMLDialogElement>('#game-over')!;
 let player = createPlayer();
@@ -263,6 +267,8 @@ const frame: FrameRequestCallback = (time) => {
   const previousGun = weapon.activeGun;
   updateWeapon(weapon, player, firing, seconds, target, enemies, walls);
   if (previousGun !== weapon.activeGun) showGun();
+  updateContributor(wave, player, seconds, weapon.kills);
+  updatePickup(wave, player, seconds);
   if (weapon.kills.length) rewardKills(weapon.kills);
   firePressed = false;
   if (wave.cleared) wave.shots.length = 0;
@@ -273,7 +279,7 @@ const frame: FrameRequestCallback = (time) => {
   const beforeDamage = player.health;
   updateHealth(player, hit ?? findContact(enemies, player), seconds);
   if (beforeDamage !== player.health) rewards.clean = false;
-  if (timeUntilRewards <= 0) collectHearts(hearts, player);
+  if (timeUntilRewards <= 0 && !wave.contributor) collectHearts(hearts, player);
   if (initialHealth !== player.health) showHealth();
 
   context.drawImage(room, 0, 0);
@@ -285,13 +291,18 @@ const frame: FrameRequestCallback = (time) => {
   if (cleanup) drawCleanup(context, player, cleanup);
   drawEnemyShots(context, wave.shots);
   drawPlayer(context, player, weapon.gun);
+  drawPickup(context, wave.pickup);
+  drawContributor(context, wave.contributor);
+  const name = wave.contributor?.name ?? '';
+  if (contributorName.textContent !== name) contributorName.textContent = name;
+  contributor.hidden = !name;
   showWeaponProgress();
   if (player.health === 0) {
     keys.clear();
     gameOver.showModal();
     return;
   }
-  if (timeUntilRewards <= 0) {
+  if (timeUntilRewards <= 0 && !wave.contributor) {
     keys.clear();
     showRewards();
     return;

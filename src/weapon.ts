@@ -13,7 +13,7 @@ import {
   type ProjectileGun,
 } from './loadout.ts';
 import { wallHit, noWalls, type Wall } from './walls.ts';
-import type { Enemy } from './enemy.ts';
+import { damageEnemy, type Enemy } from './enemy.ts';
 import { moveTo, walkingLift, type Player } from './player.ts';
 import { floor } from './room.ts';
 import { colors } from './sprites/palette.ts';
@@ -224,22 +224,6 @@ function firstHit(shot: Shot, travel: number, enemies: Enemy[]) {
   return first;
 }
 
-function damage(enemies: Enemy[], index: number, gun: Gun, kills: Enemy[]) {
-  const enemy = enemies[index];
-  enemy.health =
-    enemy.health <= (gun.executeAt ?? 0)
-      ? 0
-      : Math.max(0, enemy.health - gun.damage);
-  enemy.flash = 0.08;
-  if (enemy.health === 0) {
-    // Chains stay in head-to-tail order. The next segment now leads its own group.
-    const next = enemies[index + 1];
-    if (next?.link?.ahead === enemy) next.link = undefined;
-    kills.push(enemy);
-    enemies.splice(index, 1);
-  }
-}
-
 function chainHit(
   shot: Shot,
   enemies: Enemy[],
@@ -252,7 +236,7 @@ function chainHit(
   const links = (shot.links ??= []);
   while (index !== -1) {
     links.push(enemies[index]);
-    damage(enemies, index, shot.gun, kills);
+    damageEnemy(enemies, index, shot.gun, kills);
     if (links.length >= chain.targets) break;
     index = nextLink(enemies, links, chain.range, walls);
   }
@@ -277,7 +261,7 @@ function detonate(
       dx * dx + dy * dy <= radius * radius &&
       wallHit(walls, shot, dx, dy, 0) === Infinity
     )
-      damage(enemies, i, shot.gun, kills);
+      damageEnemy(enemies, i, shot.gun, kills);
   }
 }
 
@@ -349,7 +333,7 @@ export function updateWeapon(
     if (ready && enemies && beam.length > 0) {
       for (let i = enemies.length - 1; i >= 0; i--) {
         if (hitDistance(beam, enemies[i], enemies[i].radius) <= beam.length)
-          damage(enemies, i, gun, weapon.kills);
+          damageEnemy(enemies, i, gun, weapon.kills);
       }
     }
   } else if (firing && ready && gun.speed !== 'instant') {
@@ -406,7 +390,8 @@ function advanceShot(
   if (index !== -1 || impact !== Infinity || edge <= travel) {
     if (enemies && index !== -1) {
       if (shot.gun.chain) chainHit(shot, enemies, index, walls, kills);
-      else if (!shot.gun.blastRadius) damage(enemies, index, shot.gun, kills);
+      else if (!shot.gun.blastRadius)
+        damageEnemy(enemies, index, shot.gun, kills);
     }
     detonate(shot, enemies, walls, kills);
   }
