@@ -22,10 +22,11 @@ const url = new URL(location.href);
 const size = 48;
 const center = size / 2;
 
-function tile(label: string) {
+function tile(label: string, pixels = size) {
   const figure = document.createElement('figure');
+  sheet.style.setProperty('--pixels', String(pixels));
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
+  canvas.width = canvas.height = pixels;
   const caption = document.createElement('figcaption');
   caption.textContent = label;
   figure.append(canvas, caption);
@@ -148,6 +149,14 @@ const weapon = group('Weapons');
 for (const gun of catalogue) weapon(gun.name, () => showDirections(gun));
 
 const enemy = group('Enemies');
+enemy('node_modules', () => {
+  const folder = createEnemy(36, 36, 'node_modules');
+  for (let stage = 0; stage < 4; stage++) {
+    folder.boss!.stage = stage;
+    drawEnemy(tile('Stage ' + (stage + 1), 72), folder);
+    folder.radius -= 3;
+  }
+});
 enemy('Dependency', () => showEnemy('dependency'));
 enemy('Microdependency', () => showEnemy('microdependency'));
 enemy('Dependency Chain', () => showEnemy('chain'));

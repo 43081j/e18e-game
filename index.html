@@ -25,6 +25,10 @@
           height="224"
           aria-label="Server room. Move with WASD or the arrow keys. Press Shift to dash. Hold Space to fire. Switch weapons with Q or 1 and 2. Press E to use e18e."
         ></canvas>
+        <div id="boss" hidden>
+          <span></span>
+          <div role="meter" aria-label="Boss health" aria-valuemin="0"></div>
+        </div>
         <output id="contributor" hidden>+1 contributor · <strong></strong></output>
         <div id="weapon-meter" role="meter" aria-valuemin="0" aria-valuemax="100" hidden>
           <span>Build failed</span>
@@ -72,7 +76,7 @@
               <strong>e18e</strong>
               <small>Single-use bomb</small>
             </div>
-            <small>Press E to clear active enemies</small>
+            <small>E clears enemies, hits bosses for 40%</small>
             <button type="button"></button>
           </div>
           <h2>Equipped</h2>

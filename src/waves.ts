@@ -38,6 +38,10 @@ export function createWave() {
     plan,
     pending: plan.length,
     delay: 0,
+    get leader() {
+      const first = this.enemies[0];
+      return first?.boss ? first : undefined;
+    },
     get cleared() {
       return this.pending === 0 && this.enemies.length === 0;
     },
@@ -84,6 +88,11 @@ function groupSize(group: Spawn) {
 }
 
 function spawn(wave: Wave, player: Player, group: Spawn) {
+  if (group === 'node_modules') {
+    const x = player.x < middle ? floor.right - 60 : floor.left + 60;
+    wave.enemies.push(createEnemy(x, (top + bottom) / 2, group));
+    return true;
+  }
   if (group === 'slop-pair') {
     spawnSlopPair(wave, player);
     return true;
@@ -120,9 +129,13 @@ function spawn(wave: Wave, player: Player, group: Spawn) {
 
 export function nextWave(wave: Wave, player: Player) {
   if (!wave.cleared) return;
-  wave.routes = createRoutes(nextLayout(wave.routes.walls, player));
   wave.number++;
   wave.plan = planWave(wave.number);
+  wave.routes = createRoutes(
+    wave.plan[0] === 'node_modules'
+      ? []
+      : nextLayout(wave.routes.walls, player),
+  );
   wave.pending = wave.plan.length;
   wave.pickup = rollContributorPickup(wave.number);
   wave.delay = 0;

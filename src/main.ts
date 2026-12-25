@@ -1,3 +1,4 @@
+import { updateBoss, drawShockwave } from './boss.ts';
 import { drawPickup, updatePickup } from './pickup.ts';
 import { drawContributor, updateContributor } from './contributor.ts';
 import { fireSlop } from './ai-slop.ts';
@@ -43,6 +44,9 @@ const room = new OffscreenCanvas(canvas.width, canvas.height);
 const background = room.getContext('2d');
 if (!background) throw new Error('Offscreen Canvas 2D unavailable');
 
+const bossPanel = document.querySelector<HTMLElement>('#boss')!;
+const bossName = bossPanel.querySelector('span')!;
+const bossHealth = bossPanel.querySelector('[role=meter]')!;
 const contributor = document.querySelector<HTMLElement>('#contributor')!;
 const contributorName = contributor.querySelector('strong')!;
 const dashMeter = document.querySelector<HTMLElement>('#dash')!;
@@ -188,7 +192,7 @@ window.addEventListener('keydown', (event) => {
   event.preventDefault();
   if (event.repeat) return;
   if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') {
-    if (!wave.cleared) startDash(player, keys);
+    if (!wave.cleared && !wave.leader?.boss?.intro) startDash(player, keys);
   } else if (event.code === 'KeyE') cleanupPressed = true;
   else if (event.code === 'KeyQ') switchGun(1 - loadout.active);
   else if (event.code === 'Digit1') switchGun(0);
@@ -239,14 +243,59 @@ gameOver.addEventListener('close', () => {
   requestAnimationFrame(frame);
 });
 
+const drawFrame = (time: number) => {
+  const { hearts, enemies, leader } = wave;
+  bossPanel.hidden = !leader;
+  if (leader?.boss) {
+    const boss = leader.boss;
+    bossPanel.classList.toggle('intro', boss.intro > 0);
+    if (bossName.textContent !== boss.name) bossName.textContent = boss.name;
+    if (bossHealth.ariaValueMax !== String(boss.maxHealth))
+      bossHealth.ariaValueMax = String(boss.maxHealth);
+    if (bossHealth.ariaValueNow !== String(leader.health))
+      bossHealth.ariaValueNow = String(leader.health);
+  }
+  context.drawImage(room, 0, 0);
+  drawLights(context, time);
+  if (leader?.boss) drawShockwave(context, leader, leader.boss);
+  drawHearts(context, hearts);
+  drawDashTrail(context, player);
+  drawLinks(context, enemies);
+  for (const enemy of enemies) drawEnemy(context, enemy);
+  drawShots(context, weapon);
+  if (cleanup) drawCleanup(context, player, cleanup);
+  drawEnemyShots(context, wave.shots);
+  drawPlayer(context, player, weapon.gun);
+  drawPickup(context, wave.pickup);
+  drawContributor(context, wave.contributor);
+  const name = wave.contributor?.name ?? '';
+  if (contributorName.textContent !== name) contributorName.textContent = name;
+  contributor.hidden = !name;
+  const readiness = String(
+    Math.floor(100 * (1 - player.dash.cooldown / dashCooldown)),
+  );
+  if (dashMeter.getAttribute('aria-valuenow') !== readiness)
+    dashMeter.setAttribute('aria-valuenow', readiness);
+  showWeaponProgress();
+};
+
 const frame: FrameRequestCallback = (time) => {
   const seconds = Math.min(time - (previous ?? time), 50) / 1000;
   previous = time;
   const { routes } = wave;
   const { walls } = routes;
+  updateWave(wave, player, seconds);
+  const leader = wave.leader;
+  if (leader?.boss?.intro) {
+    leader.boss.intro = Math.max(0, leader.boss.intro - seconds);
+    cleanupPressed = false;
+    firePressed = false;
+    drawFrame(time);
+    requestAnimationFrame(frame);
+    return;
+  }
   movePlayer(player, keys, seconds, walls, weapon.activeGun.mobility / 100);
   updateRoutes(routes, player);
-  updateWave(wave, player, seconds);
   // Keep animating after the last kill without affecting the time bonus.
   if (wave.cleared) timeUntilRewards -= seconds;
   else rewards.elapsed += seconds;
@@ -258,12 +307,14 @@ const frame: FrameRequestCallback = (time) => {
     cleanup.remaining -= seconds;
     if (cleanup.remaining <= 0) cleanup = undefined;
   }
+  let cleaned = false;
   if (cleanupPressed) {
     cleanupPressed = false;
     const effect = useE18e(loadout, enemies, player);
     if (effect) {
       wave.shots.length = 0;
       cleanup = effect;
+      cleaned = true;
       rewardKills(effect.packages);
       cleanupLabel.hidden = true;
     }
@@ -285,33 +336,17 @@ const frame: FrameRequestCallback = (time) => {
   for (const enemy of enemies) {
     if (enemy.slop) fireSlop(enemy, enemy.slop, player, wave.shots, seconds);
   }
+  const shock =
+    leader?.boss && leader.health > 0
+      ? updateBoss(leader, leader.boss, enemies, player, seconds, cleaned)
+      : undefined;
   const beforeDamage = player.health;
-  updateHealth(player, hit ?? findContact(enemies, player), seconds);
+  updateHealth(player, hit ?? shock ?? findContact(enemies, player), seconds);
   if (beforeDamage !== player.health) rewards.clean = false;
   if (timeUntilRewards <= 0 && !wave.contributor) collectHearts(hearts, player);
   if (initialHealth !== player.health) showHealth();
 
-  context.drawImage(room, 0, 0);
-  drawLights(context, time);
-  drawHearts(context, hearts);
-  drawDashTrail(context, player);
-  drawLinks(context, enemies);
-  for (const enemy of enemies) drawEnemy(context, enemy);
-  drawShots(context, weapon);
-  if (cleanup) drawCleanup(context, player, cleanup);
-  drawEnemyShots(context, wave.shots);
-  drawPlayer(context, player, weapon.gun);
-  drawPickup(context, wave.pickup);
-  drawContributor(context, wave.contributor);
-  const name = wave.contributor?.name ?? '';
-  if (contributorName.textContent !== name) contributorName.textContent = name;
-  contributor.hidden = !name;
-  const readiness = String(
-    Math.floor(100 * (1 - player.dash.cooldown / dashCooldown)),
-  );
-  if (dashMeter.getAttribute('aria-valuenow') !== readiness)
-    dashMeter.setAttribute('aria-valuenow', readiness);
-  showWeaponProgress();
+  drawFrame(time);
   if (player.health === 0) {
     keys.clear();
     gameOver.showModal();

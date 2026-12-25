@@ -7,18 +7,19 @@ const groups: readonly { kind: Group; cost: number }[] = [
   { kind: 'ai-slop', cost: 4 },
 ];
 
-export type Spawn = Group | 'slop-pair' | 'grown-slop';
+export type Spawn = Group | 'node_modules' | 'slop-pair' | 'grown-slop';
 
 const introductions: readonly Spawn[][] = [
   ['dependency', 'dependency', 'dependency'],
   ['dependency', 'dependency', 'dependency', 'dependency'],
   ['swarm', 'dependency', 'dependency'],
   ['bundle', 'dependency', 'dependency'],
+  ['node_modules'],
   ['chain', 'dependency', 'dependency', 'dependency'],
   ['slop-pair', 'swarm', 'dependency', 'dependency', 'dependency'],
 ];
 
-const firstBudget = 10;
+const firstBudget = 11;
 const firstGrownWave = 9;
 const grownChance = 0.2;
 
@@ -42,8 +43,5 @@ export function planWave(number: number): readonly Spawn[] {
 }
 
 export function activeLimit(number: number) {
-  return Math.min(
-    10,
-    5 + Math.floor(Math.max(0, number - introductions.length) / 3),
-  );
+  return Math.min(10, 5 + Math.floor(Math.max(0, number - 6) / 3));
 }

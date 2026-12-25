@@ -1,4 +1,4 @@
-import type { Enemy } from './enemy.ts';
+import { damageEnemy, type Enemy } from './enemy.ts';
 import type { Loadout } from './loadout.ts';
 import type { Player } from './player.ts';
 import { drawSprite } from './sprites/draw.ts';
@@ -18,9 +18,18 @@ export function buyE18e(loadout: Loadout, saved: number) {
 export function useE18e(loadout: Loadout, enemies: Enemy[], player: Player) {
   if (!loadout.e18e || !enemies.length) return undefined;
   loadout.e18e = false;
+  const packages: Enemy[] = [];
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const enemy = enemies[i];
+    const damage = enemy.boss
+      ? Math.ceil(enemy.boss.maxHealth * 0.4)
+      : enemy.health;
+    damageEnemy(enemies, i, { damage }, packages);
+    if (enemy.boss) enemy.boss.ring = undefined;
+  }
   // Pick the roomier side once so movement cannot flip the logo mid-effect.
   return {
-    packages: enemies.splice(0),
+    packages,
     remaining: duration,
     above: player.y >= 112,
   };

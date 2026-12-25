@@ -35,6 +35,58 @@ main {
   position: relative;
 }
 
+#boss:not([hidden]) {
+  position: absolute;
+  inset: 2.5% 14% auto;
+  background: var(--shadow);
+  color: #ffb86c;
+  display: flex;
+  gap: 1.2em;
+  align-items: center;
+  font: calc(7 * 100cqw / 384)/1.4 var(--arcade);
+  padding: 0.7em 1em;
+  pointer-events: none;
+  box-shadow: 0 0 0 0.25em #44475a;
+}
+#boss [role='meter'] {
+  --health: attr(aria-valuenow type(<number>));
+  --max: attr(aria-valuemax type(<number>));
+  width: 100%;
+  height: 0.95em;
+  background: linear-gradient(
+    to right,
+    #ff5555 calc(100% * var(--health) / var(--max)),
+    #44475a 0
+  );
+  mask: repeating-linear-gradient(
+    90deg,
+    black 0 calc(5% - 1px),
+    transparent 0 5%
+  );
+}
+#boss.intro:not([hidden]) {
+  inset: 40% 27% auto;
+  display: grid;
+  text-align: center;
+  font-size: calc(10 * 100cqw / 384);
+  gap: 0.5em;
+}
+#boss.intro [role='meter'] {
+  animation: reveal-health 1s ease-out both;
+}
+@keyframes reveal-health {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+#boss:not([hidden]) + #contributor {
+  top: auto;
+  bottom: 0.5em;
+}
+
 #contributor {
   position: absolute;
   left: 50%;

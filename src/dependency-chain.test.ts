@@ -9,7 +9,7 @@ import { catalogue } from './loadout.ts';
 function spawn() {
   const wave = createWave();
   const player = createPlayer();
-  for (let n = 1; n < 5; n++) {
+  for (let n = 1; n < 6; n++) {
     while (wave.pending) updateWave(wave, player, 1);
     expect(wave.enemies.some((enemy) => enemy.kind === 'chain')).toBe(false);
     wave.enemies.length = 0;
@@ -20,7 +20,7 @@ function spawn() {
   return { wave, player, enemies: wave.enemies };
 }
 
-test('wave five opens with five linked packages at a safe distance', () => {
+test('wave six opens with five linked packages at a safe distance', () => {
   const { wave, player, enemies } = spawn();
   expect(enemies).toHaveLength(5);
   expect(wave.pending).toBe(3);

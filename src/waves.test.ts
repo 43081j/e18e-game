@@ -108,7 +108,7 @@ test('the active cap rises gradually and stays bounded', () => {
 test('random waves spend the full budget even when the preferred group is too costly', () => {
   const random = vi.spyOn(Math, 'random').mockReturnValue(0.99);
   try {
-    expect(planWave(7)).toEqual(['ai-slop', 'ai-slop', 'swarm']);
+    expect(planWave(7)[0]).toBe('slop-pair');
     expect(planWave(8)).toEqual(['ai-slop', 'ai-slop', 'chain']);
     random.mockReturnValue(0);
     expect(planWave(9)).toEqual(Array(12).fill('dependency'));

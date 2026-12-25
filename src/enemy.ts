@@ -1,3 +1,5 @@
+import { createFolderBoss, folderHealth, folderRadius } from './boss-state.ts';
+import { drawFolder } from './sprites/node-modules.ts';
 import { createSlop, growSlop, drawSlop, stages } from './ai-slop.ts';
 import { followLink, type Link } from './dependency-chain.ts';
 import { waypoint, widerRoutes, type Routes } from './walls.ts';
@@ -13,6 +15,12 @@ import * as microdependency from './sprites/microdependency.ts';
 export const bundleRadius = 11;
 export const bundleHealth = 8;
 const types = {
+  node_modules: {
+    health: folderHealth,
+    speed: 15,
+    radius: folderRadius,
+    sprites: undefined,
+  },
   'ai-slop': {
     health: 2,
     speed: stages[0].speed,
@@ -48,6 +56,7 @@ export function createEnemy(
     y,
     stride: 0,
     kind,
+    boss: kind === 'node_modules' ? createFolderBoss() : undefined,
     slop: kind === 'ai-slop' ? createSlop() : undefined,
     opened: false,
     link: undefined as Link | undefined,
@@ -87,6 +96,7 @@ export function moveEnemy(
   routes?: Routes,
 ) {
   enemy.flash = Math.max(0, enemy.flash - seconds);
+  if (enemy.boss?.windingUp) return;
   if (enemy.link) {
     followLink(enemy, enemy.link);
     return;
@@ -125,6 +135,14 @@ export function moveEnemy(
     enemy.x += (dx / distance) * travel;
     enemy.y += (dy / distance) * travel;
   }
+  if (enemy.boss) {
+    const r = enemy.radius;
+    enemy.x = Math.max(
+      floor.left + r + 4,
+      Math.min(floor.right - r - 4, enemy.x),
+    );
+    enemy.y = Math.max(floor.top + r + 3, Math.min(floor.bottom - r, enemy.y));
+  }
   enemy.stride = (enemy.stride + travel) % 8;
 }
 
@@ -145,6 +163,7 @@ export function drawEnemy(ctx: CanvasRenderingContext2D, enemy: Enemy) {
   const y = Math.round(enemy.y);
   const sprites = types[enemy.kind].sprites;
   if (!sprites) {
+    if (enemy.boss) drawFolder(ctx, enemy, enemy.boss);
     if (enemy.slop) drawSlop(ctx, enemy, enemy.slop);
     return;
   }

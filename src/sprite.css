@@ -77,7 +77,7 @@ input[type='checkbox'] {
 
 #sheet {
   --zoom: 5;
-  --size: calc(48px * var(--zoom));
+  --size: calc(var(--pixels) * 1px * var(--zoom));
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--size)), 1fr));
   gap: 1rem;
@@ -113,7 +113,7 @@ canvas {
   background:
     linear-gradient(#8be9fd33 1px, transparent 1px),
     linear-gradient(90deg, #8be9fd33 1px, transparent 1px);
-  background-size: calc(100% / 48) calc(100% / 48);
+  background-size: calc(100% / var(--pixels)) calc(100% / var(--pixels));
   pointer-events: none;
 }
 

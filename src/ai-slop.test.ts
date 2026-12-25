@@ -8,10 +8,10 @@ import { createRoutes, updateRoutes, wallHit } from './walls.ts';
 import { createWeapon, updateWeapon } from './weapon.ts';
 import { catalogue } from './loadout.ts';
 
-test('wave six opens with two fresh AI Slops on opposite sides, followed by a swarm', () => {
+test('wave seven opens with two fresh AI Slops on opposite sides, followed by a swarm', () => {
   const wave = createWave();
   const player = createPlayer();
-  for (let n = 1; n < 6; n++) {
+  for (let n = 1; n < 7; n++) {
     while (wave.pending) {
       updateWave(wave, player, 1);
       expect(wave.enemies.some((e) => e.slop)).toBe(false);
