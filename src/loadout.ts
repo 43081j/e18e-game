@@ -3,6 +3,7 @@ import { knip } from './sprites/knip.ts';
 import { pistol } from './sprites/pistol.ts';
 import { rolldown } from './sprites/rolldown.ts';
 import { vite } from './sprites/vite.ts';
+import { webStandards } from './sprites/web-standards.ts';
 import { webpack } from './sprites/webpack.ts';
 import { colors } from './sprites/palette.ts';
 import type { WeaponSprites } from './sprites/weapon.ts';
@@ -25,6 +26,7 @@ interface GunStats {
 export type ProjectileGun = GunStats & {
   speed: number;
   projectileStyle: 'standard' | 'tracer' | 'bundle' | 'v';
+  chain?: { targets: number; range: number };
   chargeTime?: number;
   blastRadius?: number;
   radius?: number;
@@ -119,6 +121,21 @@ export const catalogue: readonly Gun[] = [
     radius: 5,
     blastRadius: 40,
     chargeTime: 0.5,
+  },
+  {
+    sprites: webStandards,
+    longBarrel: true,
+    name: 'Web Standards',
+    effect: 'Links up to 4 enemies',
+    description: 'Consensus reached. No polyfills required.',
+    price: 400,
+    mobility: 100,
+    damage: 1,
+    rate: 4,
+    speed: 360,
+    projectileStyle: 'standard',
+    color: colors.q,
+    chain: { targets: 4, range: 64 },
   },
 ];
 

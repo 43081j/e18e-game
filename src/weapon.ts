@@ -1,4 +1,5 @@
 import { blastDuration, drawBlast } from './blast.ts';
+import { chainDuration, drawChain, nextLink } from './chain.ts';
 import { drawSprite } from './sprites/draw.ts';
 import { viteShot } from './sprites/vite.ts';
 import { bundle } from './sprites/webpack.ts';
@@ -28,7 +29,8 @@ interface Shot extends Ray {
   gun: ProjectileGun;
   active: boolean;
   fresh: boolean;
-  blast: number;
+  impactTime: number;
+  links?: Enemy[];
 }
 
 interface Beam extends Ray {
@@ -71,17 +73,18 @@ function updateHeat(weapon: Weapon, firing: boolean, seconds: number) {
 function acquireShot(shots: Shot[], spec: ProjectileGun) {
   // Reuse slots after a hit or wall impact.
   let i = 0;
-  while (i < shots.length && (shots[i].active || shots[i].blast > 0)) i++;
+  while (i < shots.length && (shots[i].active || shots[i].impactTime > 0)) i++;
   const shot = (shots[i] ??= {
     gun: spec,
     active: false,
     fresh: false,
-    blast: 0,
+    impactTime: 0,
     x: 0,
     y: 0,
     dx: 0,
     dy: 0,
   });
+  if (shot.links) shot.links.length = 0;
   shot.gun = spec;
   shot.active = true;
   shot.fresh = true;
@@ -189,6 +192,24 @@ function damage(enemies: Enemy[], index: number, gun: Gun) {
   if (enemy.health === 0) enemies.splice(index, 1);
 }
 
+function chainHit(
+  shot: Shot,
+  enemies: Enemy[],
+  index: number,
+  walls: readonly Wall[],
+) {
+  const chain = shot.gun.chain;
+  if (!chain) return;
+  const links = (shot.links ??= []);
+  while (index !== -1) {
+    links.push(enemies[index]);
+    damage(enemies, index, shot.gun);
+    if (links.length >= chain.targets) break;
+    index = nextLink(enemies, links, chain.range, walls);
+  }
+  if (links.length > 1) shot.impactTime = chainDuration;
+}
+
 function detonate(
   shot: Shot,
   enemies: Enemy[] | undefined,
@@ -197,7 +218,7 @@ function detonate(
   shot.active = false;
   const radius = shot.gun.blastRadius;
   if (!radius) return;
-  shot.blast = blastDuration;
+  shot.impactTime = blastDuration;
   if (!enemies) return;
   for (let i = enemies.length - 1; i >= 0; i--) {
     const dx = enemies[i].x - shot.x;
@@ -307,7 +328,8 @@ export function updateWeapon(
 
   for (const shot of weapon.shots) {
     if (!shot.active) {
-      if (shot.blast > 0) shot.blast = Math.max(0, shot.blast - seconds);
+      if (shot.impactTime > 0)
+        shot.impactTime = Math.max(0, shot.impactTime - seconds);
       continue;
     }
     const elapsed = shot.fresh
@@ -333,8 +355,10 @@ export function updateWeapon(
     shot.x += shot.dx * distance;
     shot.y += shot.dy * distance;
     if (index !== -1 || impact !== Infinity || edge <= travel) {
-      if (enemies && index !== -1 && !shot.gun.blastRadius)
-        damage(enemies, index, shot.gun);
+      if (enemies && index !== -1) {
+        if (shot.gun.chain) chainHit(shot, enemies, index, walls);
+        else if (!shot.gun.blastRadius) damage(enemies, index, shot.gun);
+      }
       detonate(shot, enemies, walls);
     }
   }
@@ -375,13 +399,15 @@ function drawBeam(ctx: CanvasRenderingContext2D, beam: Beam, color: string) {
 export function drawShots(ctx: CanvasRenderingContext2D, weapon: Weapon) {
   if (weapon.beam.length > 0) drawBeam(ctx, weapon.beam, weapon.gun.color);
   for (const shot of weapon.shots) {
-    if (shot.blast > 0 && shot.gun.blastRadius) {
+    if (shot.impactTime > 0 && shot.links?.length)
+      drawChain(ctx, shot.links, shot.gun.color, shot.impactTime);
+    if (shot.impactTime > 0 && shot.gun.blastRadius) {
       drawBlast(
         ctx,
         Math.round(shot.x),
         Math.round(shot.y),
         shot.gun.blastRadius,
-        shot.blast,
+        shot.impactTime,
       );
     }
     if (!shot.active) continue;

@@ -55,10 +55,10 @@ test('a bundle damages a cluster once and respects cover', () => {
     updateWeapon(weapon, player, true, 0.05, undefined, enemies, walls);
   expect(direct.health).toBe(3);
   expect(enemies).toEqual([direct, shielded, far]);
-  expect(weapon.shots[0].blast).toBeGreaterThan(0);
+  expect(weapon.shots[0].impactTime).toBeGreaterThan(0);
   for (let i = 0; i < 6; i++)
     updateWeapon(weapon, player, false, 0.05, undefined, enemies, walls);
-  expect(weapon.shots[0].blast).toBe(0);
+  expect(weapon.shots[0].impactTime).toBe(0);
   expect(direct.health).toBe(3);
 });
 
@@ -80,5 +80,5 @@ test('bundles detonate at room edges', () => {
   const weapon = launcher();
   for (let i = 0; i < 21; i++) updateWeapon(weapon, player, true, 0.05);
   expect(weapon.shots[0].active).toBe(false);
-  expect(weapon.shots[0].blast).toBeGreaterThan(0);
+  expect(weapon.shots[0].impactTime).toBeGreaterThan(0);
 });
