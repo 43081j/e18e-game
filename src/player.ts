@@ -6,6 +6,7 @@ import { weaponPose } from './sprites/weapon.ts';
 import { catalogue } from './loadout.ts';
 import { back, front, profile } from './sprites/player.ts';
 
+export const playerRadius = 8;
 export const maxHealth = 5;
 const immunityDuration = 1;
 const knockbackDistance = 8;

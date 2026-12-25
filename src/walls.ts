@@ -131,6 +131,26 @@ export function createRoutes(
 
 export type Routes = ReturnType<typeof createRoutes>;
 
+export function keepClear(
+  goal: Point,
+  walls: readonly Wall[],
+  padding: number,
+) {
+  for (const w of walls) {
+    if (
+      goal.x <= w.left - padding ||
+      goal.x >= w.right + padding ||
+      goal.y <= w.top - padding ||
+      goal.y >= w.bottom + padding
+    )
+      continue;
+    if (goal.x < w.left) goal.x = w.left - padding;
+    else if (goal.x > w.right) goal.x = w.right + padding;
+    else if (goal.y < w.top) goal.y = w.top - padding;
+    else goal.y = w.bottom + padding;
+  }
+}
+
 // Find distances from the player to the eight corners once for all enemies.
 export function updateRoutes(routes: Routes, player: Point) {
   if (player.x === routes.playerX && player.y === routes.playerY) return;
@@ -140,21 +160,7 @@ export function updateRoutes(routes: Routes, player: Point) {
   goal.x = player.x;
   goal.y = player.y;
   // The player can hug a wall more closely than a large enemy can.
-  if (padding > clearance) {
-    for (const w of walls) {
-      if (
-        goal.x <= w.left - padding ||
-        goal.x >= w.right + padding ||
-        goal.y <= w.top - padding ||
-        goal.y >= w.bottom + padding
-      )
-        continue;
-      if (goal.x < w.left) goal.x = w.left - padding;
-      else if (goal.x > w.right) goal.x = w.right + padding;
-      else if (goal.y < w.top) goal.y = w.top - padding;
-      else goal.y = w.bottom + padding;
-    }
-  }
+  if (padding > clearance) keepClear(goal, walls, padding);
   for (const c of corners) {
     c.visited = false;
     c.distance = clear(walls, c, goal, padding)
@@ -178,13 +184,18 @@ export function updateRoutes(routes: Routes, player: Point) {
   }
 }
 
-const wider = new WeakMap<Routes, Routes>();
+const wider = new WeakMap<Routes, Map<number, Routes>>();
 
 export function widerRoutes(routes: Routes, radius: number, player: Point) {
-  let graph = wider.get(routes);
-  if (graph?.padding !== radius) {
+  let graphs = wider.get(routes);
+  if (!graphs) {
+    graphs = new Map();
+    wider.set(routes, graphs);
+  }
+  let graph = graphs.get(radius);
+  if (!graph) {
     graph = createRoutes(routes.walls, radius);
-    wider.set(routes, graph);
+    graphs.set(radius, graph);
   }
   updateRoutes(graph, player);
   return graph;

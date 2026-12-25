@@ -1,3 +1,4 @@
+import type { EnemyShot } from './enemy-shots.ts';
 import type { Heart } from './hearts.ts';
 import { createRoutes, nextLayout } from './walls.ts';
 import { createEnemy, type Enemy } from './enemy.ts';
@@ -10,6 +11,7 @@ const minimumDistance = 80;
 const swarmInterval = 5;
 const firstBundleWave = 4;
 const firstChainWave = 5;
+const firstSlopWave = 6;
 const chainLength = 5;
 const linkSpacing = 18;
 const chainSpan = (chainLength - 1) * linkSpacing;
@@ -40,6 +42,7 @@ export function createWave() {
     entrance: 0,
     enemies: [] as Enemy[],
     hearts: [] as Heart[],
+    shots: [] as EnemyShot[],
   };
 }
 
@@ -77,6 +80,8 @@ function spawn(wave: Wave, player: Player) {
         createEnemy(x - swarmSpacing, y, 'microdependency'),
         createEnemy(x + swarmSpacing, y, 'microdependency'),
       );
+    } else if (wave.number >= firstSlopWave && wave.pending === 8) {
+      wave.enemies.push(createEnemy(x, y, 'ai-slop'));
     } else if (wave.number >= firstBundleWave && wave.pending === 3) {
       wave.enemies.push(createEnemy(x, y, 'bundle'));
     } else {

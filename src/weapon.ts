@@ -1,3 +1,4 @@
+import { boundaryDistance, hitDistance, type Ray } from './projectile.ts';
 import { blastDuration, drawBlast } from './blast.ts';
 import { splitBundles } from './bundle.ts';
 import { chainDuration, drawChain, nextLink } from './chain.ts';
@@ -23,13 +24,6 @@ const shotRadius = 2;
 const heatUpSeconds = 1.9;
 const coolDownSeconds = 2;
 const timingTolerance = 1e-9;
-
-interface Ray {
-  x: number;
-  y: number;
-  dx: number;
-  dy: number;
-}
 
 interface Shot extends Ray {
   gun: ProjectileGun;
@@ -197,23 +191,15 @@ function fire(
   }
 }
 
-// Distance along the ray to the first point inside the enemy hitbox.
-function hitDistance(ray: Ray, enemy: Enemy, padding = 0) {
-  const radius = enemy.radius + padding;
-  const x = enemy.x - ray.x;
-  const y = enemy.y - ray.y;
-  const across = x * ray.dy - y * ray.dx;
-  if (Math.abs(across) > radius) return Infinity;
-  const along = x * ray.dx + y * ray.dy;
-  const halfChord = Math.sqrt(radius * radius - across * across);
-  return along + halfChord < 0 ? Infinity : Math.max(0, along - halfChord);
-}
-
 function firstHit(shot: Shot, travel: number, enemies: Enemy[]) {
   let first = -1;
   let closest = Infinity;
   for (let i = 0; i < enemies.length; i++) {
-    const entry = hitDistance(shot, enemies[i], shot.radius);
+    const entry = hitDistance(
+      shot,
+      enemies[i],
+      enemies[i].radius + shot.radius,
+    );
     if (entry <= travel && entry < closest) {
       closest = entry;
       first = i;
@@ -290,22 +276,6 @@ function floorExit(
   return distance < 1 ? distance : Infinity;
 }
 
-function boundaryDistance(
-  x: number,
-  y: number,
-  dx: number,
-  dy: number,
-  padding: number,
-) {
-  const horizontal = dx
-    ? ((dx > 0 ? floor.right - padding : floor.left + padding) - x) / dx
-    : Infinity;
-  const vertical = dy
-    ? ((dy > 0 ? floor.bottom - padding : floor.top + padding) - y) / dy
-    : Infinity;
-  return Math.max(0, Math.min(horizontal, vertical));
-}
-
 function beamLength(beam: Beam, walls: readonly Wall[]) {
   const { x, y, dx, dy } = beam;
   if (x < floor.left || x >= floor.right || y < floor.top || y >= floor.bottom)
@@ -362,7 +332,7 @@ export function updateWeapon(
     }
     if (ready && enemies && beam.length > 0) {
       for (let i = enemies.length - 1; i >= 0; i--) {
-        if (hitDistance(beam, enemies[i]) <= beam.length)
+        if (hitDistance(beam, enemies[i], enemies[i].radius) <= beam.length)
           damage(enemies, i, gun, weapon.kills);
       }
     }
@@ -411,7 +381,9 @@ function advanceShot(
   const limit = Math.min(travel * Math.min(1, impact), edge);
   const index = enemies ? firstHit(shot, limit, enemies) : -1;
   const distance =
-    enemies && index !== -1 ? hitDistance(shot, enemies[index], radius) : limit;
+    enemies && index !== -1
+      ? hitDistance(shot, enemies[index], enemies[index].radius + radius)
+      : limit;
   shot.x += shot.dx * distance;
   shot.y += shot.dy * distance;
   if (index !== -1 || impact !== Infinity || edge <= travel) {

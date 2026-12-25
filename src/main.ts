@@ -1,3 +1,5 @@
+import { fireSlop } from './ai-slop.ts';
+import { drawEnemyShots, updateEnemyShots } from './enemy-shots.ts';
 import { drawLinks } from './dependency-chain.ts';
 import { drawCleanup, useE18e, type Cleanup } from './e18e.ts';
 import {
@@ -224,6 +226,7 @@ const frame: FrameRequestCallback = (time) => {
     cleanupPressed = false;
     const effect = useE18e(loadout, enemies, player);
     if (effect) {
+      wave.shots.length = 0;
       cleanup = effect;
       rewardKills(effect.packages);
       cleanupLabel.hidden = true;
@@ -249,9 +252,14 @@ const frame: FrameRequestCallback = (time) => {
   }
   if (weapon.kills.length) rewardKills(weapon.kills);
   firePressed = false;
-  const beforeContact = player.health;
-  updateHealth(player, findContact(enemies, player), seconds);
-  if (beforeContact !== player.health) rewards.clean = false;
+  if (wave.cleared) wave.shots.length = 0;
+  const hit = updateEnemyShots(wave.shots, player, seconds, walls);
+  for (const enemy of enemies) {
+    if (enemy.slop) fireSlop(enemy, enemy.slop, player, wave.shots, seconds);
+  }
+  const beforeDamage = player.health;
+  updateHealth(player, hit ?? findContact(enemies, player), seconds);
+  if (beforeDamage !== player.health) rewards.clean = false;
   if (timeUntilRewards <= 0) collectHearts(hearts, player);
   if (initialHealth !== player.health) showHealth();
 
@@ -262,6 +270,7 @@ const frame: FrameRequestCallback = (time) => {
   for (const enemy of enemies) drawEnemy(context, enemy);
   drawShots(context, weapon);
   if (cleanup) drawCleanup(context, player, cleanup);
+  drawEnemyShots(context, wave.shots);
   drawPlayer(context, player, weapon.gun);
   showHeat();
   if (player.health === 0) {

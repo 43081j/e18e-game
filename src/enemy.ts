@@ -1,6 +1,7 @@
+import { createSlop, growSlop, drawSlop, stages } from './ai-slop.ts';
 import { followLink, type Link } from './dependency-chain.ts';
 import { waypoint, widerRoutes, type Routes } from './walls.ts';
-import type { Player } from './player.ts';
+import { playerRadius, type Player } from './player.ts';
 import { floor } from './room.ts';
 import { damageFlash } from './sprites/palette.ts';
 import { drawSprite } from './sprites/draw.ts';
@@ -12,6 +13,12 @@ import * as microdependency from './sprites/microdependency.ts';
 export const bundleRadius = 11;
 export const bundleHealth = 8;
 const types = {
+  'ai-slop': {
+    health: 2,
+    speed: stages[0].speed,
+    radius: stages[0].radius,
+    sprites: undefined,
+  },
   chain: { health: 1, speed: 48, radius: 5, sprites: chain },
   bundle: {
     health: bundleHealth,
@@ -28,8 +35,8 @@ const types = {
   },
 };
 
-const playerRadius = 8;
 const contactTolerance = 1e-6;
+const firingDistance = 88;
 
 export function createEnemy(
   x = floor.right - 24,
@@ -41,6 +48,7 @@ export function createEnemy(
     y,
     stride: 0,
     kind,
+    slop: kind === 'ai-slop' ? createSlop() : undefined,
     opened: false,
     link: undefined as Link | undefined,
     health: types[kind].health,
@@ -62,6 +70,11 @@ export function moveEnemy(
     followLink(enemy, enemy.link);
     return;
   }
+  let speed = types[enemy.kind].speed;
+  if (enemy.slop) {
+    speed = growSlop(enemy, enemy.slop, seconds, routes?.walls);
+    if (!speed) return;
+  }
   if (routes && enemy.radius > routes.padding) {
     routes = widerRoutes(routes, enemy.radius, player);
   }
@@ -74,11 +87,16 @@ export function moveEnemy(
     Math.hypot(enemy.x - player.x, enemy.y - player.y) <= contact
   )
     return;
-  const stop = target === player ? contact : 0;
+  const stop =
+    enemy.slop && (target === player || target === routes?.goal)
+      ? firingDistance
+      : target === player
+        ? contact
+        : 0;
   const distance = Math.hypot(dx, dy);
   if (distance <= stop) return;
 
-  const travel = Math.min(types[enemy.kind].speed * seconds, distance - stop);
+  const travel = Math.min(speed * seconds, distance - stop);
   if (travel === distance) {
     enemy.x = target.x;
     enemy.y = target.y;
@@ -104,7 +122,12 @@ export function findContact(enemies: Enemy[], player: Player) {
 export function drawEnemy(ctx: CanvasRenderingContext2D, enemy: Enemy) {
   const x = Math.round(enemy.x);
   const y = Math.round(enemy.y);
-  const { legs, shell } = types[enemy.kind].sprites;
+  const sprites = types[enemy.kind].sprites;
+  if (!sprites) {
+    if (enemy.slop) drawSlop(ctx, enemy, enemy.slop);
+    return;
+  }
+  const { legs, shell } = sprites;
   let body = shell;
   if (enemy.opened) body = bundle.opened;
   if (enemy.kind === 'chain' && !enemy.link) body = chain.leader;
