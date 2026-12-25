@@ -1,4 +1,4 @@
-import { createLoadout } from './loadout.ts';
+import { createLoadout, pnpmVersions } from './loadout.ts';
 import { openShop } from './shop.ts';
 import { drawEnemy, moveEnemy, findContact } from './enemy.ts';
 import {
@@ -79,7 +79,13 @@ function switchGun(slot: number) {
   }
   loadout.active = slot;
   weapon.gun = loadout.slots[slot];
-  equipped.textContent = `${slot + 1} · ${weapon.gun.name}`;
+  showGun();
+}
+
+function showGun() {
+  const version =
+    weapon.gun === pnpmVersions[0] ? ` v${weapon.pnpmVersion}` : '';
+  equipped.textContent = `${loadout.active + 1} · ${weapon.gun.name}${version}`;
 }
 switchGun(0);
 
@@ -173,7 +179,7 @@ const frame: FrameRequestCallback = (time) => {
   previous = time;
   const { routes } = wave;
   const { walls } = routes;
-  movePlayer(player, keys, seconds, walls, weapon.gun.mobility / 100);
+  movePlayer(player, keys, seconds, walls, weapon.activeGun.mobility / 100);
   updateRoutes(routes, player);
   updateWave(wave, player, seconds);
   // Keep animating after the last kill without affecting the time bonus.
@@ -187,7 +193,9 @@ const frame: FrameRequestCallback = (time) => {
       ? selectTarget(player, enemies, walls, weapon.gun.preferLowHealth)
       : undefined;
   const living = enemies.length;
+  const previousGun = weapon.activeGun;
   updateWeapon(weapon, player, firing, seconds, target, enemies, walls);
+  if (previousGun !== weapon.activeGun) showGun();
   if (
     weapon.charging &&
     weapon.gun.speed !== 'instant' &&

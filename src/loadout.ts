@@ -1,6 +1,7 @@
 import { esbuild } from './sprites/esbuild.ts';
 import { knip } from './sprites/knip.ts';
 import { pistol } from './sprites/pistol.ts';
+import { pnpm } from './sprites/pnpm.ts';
 import { rolldown } from './sprites/rolldown.ts';
 import { vite } from './sprites/vite.ts';
 import { webStandards } from './sprites/web-standards.ts';
@@ -25,7 +26,7 @@ interface GunStats {
 
 export type ProjectileGun = GunStats & {
   speed: number;
-  projectileStyle: 'standard' | 'tracer' | 'bundle' | 'v';
+  projectileStyle: 'standard' | 'tracer' | 'bundle' | 'v' | 'package';
   chain?: { targets: number; range: number };
   chargeTime?: number;
   blastRadius?: number;
@@ -33,6 +34,53 @@ export type ProjectileGun = GunStats & {
   scatter?: { pellets: number; spreadDegrees: number; recoil: number };
 };
 export type Gun = ProjectileGun | (GunStats & { speed: 'instant' });
+
+const pnpmBase: ProjectileGun = {
+  sprites: pnpm,
+  longBarrel: true,
+  name: 'pnpm',
+  effect: 'Feature-rich',
+  description: 'Now with built-in everything.',
+  price: 200,
+  mobility: 110,
+  damage: 1,
+  rate: 10,
+  speed: 320,
+  projectileStyle: 'package',
+  color: colors.l,
+};
+
+export const pnpmVersions: readonly ProjectileGun[] = [
+  pnpmBase,
+  {
+    ...pnpmBase,
+    rate: 5,
+    mobility: 100,
+    scatter: { pellets: 2, spreadDegrees: 6, recoil: 0 },
+  },
+  {
+    ...pnpmBase,
+    rate: 3,
+    mobility: 90,
+    scatter: { pellets: 3, spreadDegrees: 30, recoil: 0 },
+  },
+  {
+    ...pnpmBase,
+    rate: 2,
+    mobility: 75,
+    speed: 110,
+    radius: 6,
+    scatter: { pellets: 3, spreadDegrees: 30, recoil: 0 },
+  },
+  {
+    ...pnpmBase,
+    rate: 1,
+    mobility: 60,
+    speed: 110,
+    radius: 6,
+    scatter: { pellets: 5, spreadDegrees: 80, recoil: 0 },
+  },
+];
 
 // Prices in KB, mobility as a percentage of base movement speed.
 export const catalogue: readonly Gun[] = [
@@ -137,6 +185,7 @@ export const catalogue: readonly Gun[] = [
     color: colors.q,
     chain: { targets: 4, range: 64 },
   },
+  pnpmVersions[0],
 ];
 
 export function createLoadout() {
