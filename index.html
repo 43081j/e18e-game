@@ -55,33 +55,35 @@
             <dd id="funds"></dd>
           </dl>
         </section>
-        <section>
-          <h2>Weapon shop</h2>
+        <section class="shop">
+          <div class="shop-heading">
+            <h2>Weapon shop</h2>
+            <div class="bars" aria-hidden="true">
+              <span title="Damage">DMG</span>
+              <span title="Fire rate">Rate</span>
+              <span title="Velocity">Vel</span>
+              <span title="Mobility">Mob</span>
+            </div>
+          </div>
           <div id="offers"></div>
           <div id="special">
             <div class="gun-details">
-              <strong>e18e</strong><small>Single-use bomb</small>
-              <div>Press E to clear all active enemies</div>
+              <strong>e18e</strong>
+              <small>Single-use bomb</small>
             </div>
+            <small>Press E to clear active enemies</small>
             <button type="button"></button>
           </div>
+          <h2>Equipped</h2>
+          <div id="stats"></div>
         </section>
       </div>
-      <section id="loadout">
-        <h2>Loadout <small>Q to switch</small></h2>
+      <form method="dialog" id="loadout">
         <div class="slots">
-          <label
-            >1
-            <select aria-label="Weapon slot 1"></select
-          ></label>
-          <label
-            >2
-            <select aria-label="Weapon slot 2"></select
-          ></label>
+          <label>1 <select aria-label="Weapon slot 1"></select></label>
+          <label>2 <select aria-label="Weapon slot 2"></select></label>
         </div>
-        <div id="stats"></div>
-      </section>
-      <form method="dialog">
+        <small>Q to switch</small>
         <button autofocus>Next wave</button>
       </form>
     </dialog>

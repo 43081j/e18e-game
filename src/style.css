@@ -221,7 +221,7 @@ dialog form > button {
 }
 
 #rewards {
-  width: min(54rem, 96vw);
+  width: min(60rem, 96vw);
   max-width: none;
   box-sizing: border-box;
   padding: 1.25em;
@@ -236,29 +236,6 @@ dialog form > button {
   text-transform: uppercase;
 }
 
-#rewards dl {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  row-gap: 0.5em;
-  text-align: left;
-}
-
-#rewards dd {
-  margin: 0;
-  text-align: right;
-  color: #50fa7b;
-}
-
-#rewards dd:nth-last-child(3),
-#rewards dt:nth-last-child(4) {
-  border-top: 2px solid #6272a4;
-  padding-top: 0.6em;
-}
-
-#rewards dl > :nth-last-child(-n + 2) {
-  color: #f1fa8c;
-}
-
 #equipped span::after {
   content: '';
   position: absolute;
@@ -269,105 +246,139 @@ dialog form > button {
 }
 
 #rewards header,
+#loadout,
 .slots,
-#loadout h2 {
+.slots label {
   display: flex;
   align-items: center;
+  gap: 0.75em;
+}
+
+#rewards header {
   justify-content: space-between;
-  gap: 0.6em;
+  flex-wrap: wrap;
 }
 
 #budget {
   color: #f1fa8c;
 }
 #rewards h2 {
-  font: 0.8em/1.4 var(--arcade);
+  font: 0.75em/1.4 var(--arcade);
   color: #bd93f9;
   text-transform: uppercase;
-  letter-spacing: 0.07em;
-  margin: 0 0 0.7em;
+  letter-spacing: 0.06em;
+  margin: 0;
 }
 .columns {
   display: grid;
-  grid-template-columns: 2fr 3fr;
+  grid-template-columns: 15em 1fr;
   gap: 1.5em;
-  padding: 1em 0;
+  padding: 1.15em 0;
   border-block: 2px solid #44475a;
-  margin: 1em 0;
+  margin: 1.15em 0;
 }
 #rewards dl {
-  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.8em 0.4em;
+  margin: 1.35em 0 0;
+  color: #c7c9dc;
+  font-size: 0.92em;
+  font-weight: 400;
 }
+#rewards dd {
+  margin: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+#rewards #total,
+#rewards dt:has(+ #total) {
+  font-size: 1.05em;
+  font-weight: bold;
+  color: #50fa7b;
+  border-top: 2px solid #44475a;
+  padding-top: 0.9em;
+}
+.shop,
 #offers {
   display: grid;
   gap: 0.4em;
+  align-content: start;
 }
+.shop-heading,
 #offers > div,
 #special,
 #stats {
-  align-items: center;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 5em;
-  row-gap: 0.2em;
-  padding: 0.45em 0.6em;
+  grid-template-columns: 3em minmax(9em, 1fr) 42% 5em;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.55em 0.65em;
   background: #1c1d29;
   border-left: 3px solid #6272a4;
 }
-#special button,
-#offers button {
+.shop-heading {
+  background: none;
+  border-color: transparent;
+  padding-block: 0 0.35em;
+}
+#rewards .shop-heading h2 {
+  grid-column: span 2;
+  margin-left: calc(-0.65em / 0.75 - 3px);
+}
+.shop > h2 {
+  padding-block: 0.75em 0.25em;
+}
+.shop canvas {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 2em;
+  justify-self: center;
+  zoom: 2;
+}
+.gun-details small {
+  display: block;
+  margin-top: 0.15em;
+}
+.shop button {
   font-size: 0.9em;
   min-width: 0;
-  padding: 0.45em;
+  padding: 0.5em 0.2em;
 }
-#special button:disabled,
-#offers button:disabled {
+.shop button:disabled {
   background: #383a4b;
   color: #b7b9d0;
   cursor: default;
   box-shadow: none;
 }
-#rewards small,
-.bars {
+#rewards small {
   color: #c7c9dc;
   font-weight: 400;
-  font-size: 0.875em;
+  font-size: 0.815em;
 }
-.slots label {
-  flex: 1;
-  display: flex;
-  gap: 0.6em;
-  align-items: center;
-}
-.slots select {
-  background: #1c1d29;
-  color: #f8f8f2;
-  border: 1px solid #6272a4;
-  padding: 0.4em;
-  font: inherit;
-  width: 100%;
-}
-.gun-details small {
-  margin-left: 1em;
-}
-
 .bars {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.8em;
-  margin-top: 0.25em;
+  gap: 0.5em;
 }
-.bars label {
-  cursor: help;
+.bars > :first-child {
   --fill: #ff79c6;
 }
-.bars label:nth-child(2) {
+.bars > :nth-child(2) {
   --fill: #f1fa8c;
 }
-.bars label:nth-child(3) {
+.bars > :nth-child(3) {
   --fill: #8be9fd;
 }
-.bars label:nth-child(4) {
+.bars > :nth-child(4) {
   --fill: #50fa7b;
+}
+.bars span {
+  color: var(--fill);
+  text-transform: uppercase;
+  text-align: center;
+  font-size: 0.8em;
 }
 
 meter {
@@ -377,7 +388,8 @@ meter {
   border: 0;
   width: 100%;
   height: 0.6em;
-  margin-top: 0.25em;
+  font: inherit;
+  cursor: help;
   mask: repeating-linear-gradient(
     90deg,
     #000 0 calc(10% - 1px),
@@ -402,9 +414,6 @@ meter::-moz-meter-bar {
 }
 
 #stats {
-  margin: 0.6em 0 1em;
-  gap: 0.6em;
-  align-items: center;
   border-color: #50fa7b;
 }
 #stats::after {
@@ -413,65 +422,87 @@ meter::-moz-meter-bar {
   color: #50fa7b;
   font-size: 0.9em;
 }
-@media (width >= 660px) {
-  #stats {
-    grid-template-columns: calc(40% - 0.6em) minmax(0, 1fr) 5em;
-  }
-  #stats .gun-details {
-    display: contents;
-  }
-  #stats .bars {
-    margin: 0;
-    margin-left: 1.6em;
-  }
-}
-#offers:not(:empty) + #special {
-  margin-top: 0.4em;
+#offers:empty {
+  display: none;
 }
 #special {
   color: #50fa7b;
   border-color: currentColor;
 }
-#special .gun-details div {
-  margin-top: 0.25em;
-  color: #c7c9dc;
-  font-size: 0.875em;
-  font-weight: 400;
+#special canvas {
+  zoom: 1;
 }
 #special button:enabled:not(:hover) {
   background: #50fa7b;
 }
-#rewards form > button {
-  width: 100%;
+.slots,
+.slots label {
+  flex: 1;
+  min-width: 0;
 }
-@media (width < 660px) {
+.slots select {
+  background: #1c1d29;
+  color: #f8f8f2;
+  border: 1px solid #6272a4;
+  padding: 0.5em;
+  font: inherit;
+  width: 100%;
+  min-width: 0;
+}
+.slots select[data-active] {
+  border-color: #50fa7b;
+}
+#loadout > button {
+  margin-left: 1em;
+}
+@media (width < 800px) {
   #rewards {
     padding: 0.8em;
   }
-  #rewards dl {
-    row-gap: 0.25em;
-  }
   .columns {
     gap: 1em;
-    padding: 0.65em 0;
-    margin: 0.65em 0;
-  }
-  .columns {
+    padding: 0.75em 0;
+    margin: 0.75em 0;
     grid-template-columns: 1fr;
   }
-  #rewards header,
-  .slots {
-    flex-wrap: wrap;
-  }
-  .slots label {
-    min-width: 12em;
-  }
-  .bars {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  #rewards dl {
     row-gap: 0.3em;
+    margin-top: 0.6em;
+  }
+  #rewards #total,
+  #rewards dt:has(+ #total) {
+    padding-top: 0.35em;
   }
 }
-@media (height < 580px) and (width >= 660px) {
+@media (width < 560px) {
+  #loadout {
+    flex-wrap: wrap;
+  }
+  .slots {
+    flex-basis: 100%;
+  }
+  #loadout > button {
+    margin-left: auto;
+  }
+  .shop-heading,
+  #offers > div,
+  #special,
+  #stats {
+    grid-template-columns: 3em 1fr 5em;
+    row-gap: 0.4em;
+  }
+  .bars,
+  #special > small {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .shop button,
+  #stats::after {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+@media (height < 580px) and (width >= 800px) {
   #rewards {
     padding: 0.75em;
     font-size: 0.8rem;
@@ -480,16 +511,10 @@ meter::-moz-meter-bar {
     margin: 0.55em 0;
     padding: 0.55em 0;
   }
-  #rewards h2 {
-    margin-bottom: 0.4em;
-  }
   #offers > div,
   #special,
   #stats {
     padding-block: 0.25em;
-  }
-  #stats {
-    margin: 0.4em 0;
   }
 }
 

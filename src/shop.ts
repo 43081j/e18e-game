@@ -1,3 +1,5 @@
+import { drawSprite } from './sprites/draw.ts';
+import { e18eLogo } from './sprites/e18e.ts';
 import { buyE18e, e18ePrice } from './e18e.ts';
 import {
   catalogue,
@@ -28,15 +30,25 @@ function stat(
   unit: string,
   text = `${value}${unit}`,
 ) {
-  const label = document.createElement('label');
   const meter = document.createElement('meter');
   meter.max = max;
   meter.value = value;
-  label.title = `${name}: ${text}`;
+  meter.setAttribute('aria-label', name);
+  meter.title = `${name}: ${text}`;
   meter.setAttribute('aria-valuetext', text);
-  label.append(name, meter);
-  return label;
+  return meter;
 }
+
+function icon(rows: string[], accent?: string) {
+  const canvas = document.createElement('canvas');
+  canvas.width = rows[0].length;
+  canvas.height = rows.length;
+  canvas.setAttribute('aria-hidden', 'true');
+  drawSprite(canvas.getContext('2d')!, rows, 0, 0, undefined, accent);
+  return canvas;
+}
+
+special.parentElement!.prepend(icon(e18eLogo));
 
 function details(gun: Gun) {
   const info = document.createElement('div');
@@ -64,16 +76,14 @@ function details(gun: Gun) {
       : stat('Velocity', gun.speed, maxSpeed, ' px/s'),
     stat('Mobility', gun.mobility, maxMobility, '% movement speed'),
   );
-  const heading = document.createElement('span');
-  heading.append(title);
+  info.append(title);
   if (gun.effect) {
     const effect = document.createElement('small');
     effect.textContent = gun.effect;
-    heading.append(effect);
+    info.append(effect);
   }
   if (gun.description) info.title = gun.description;
-  info.append(heading, bars);
-  return info;
+  return [icon(gun.sprites.right.rows, gun.color), info, bars];
 }
 
 export function openShop(loadout: Loadout, saved: number) {
@@ -107,7 +117,7 @@ export function openShop(loadout: Loadout, saved: number) {
     buy.addEventListener('click', () => {
       if (purchase(loadout, gun, saved)) refresh();
     });
-    row.append(details(gun), buy);
+    row.append(...details(gun), buy);
     offers.append(row);
   }
   function refresh() {
@@ -130,6 +140,7 @@ export function openShop(loadout: Loadout, saved: number) {
       buttons[i].textContent = owned ? 'Owned' : `${gun.price} KB`;
     }
     for (const [i, select] of slots.entries()) {
+      select.toggleAttribute('data-active', i === loadout.active);
       select.disabled = !loadout.slots[i];
       select.replaceChildren();
       if (select.disabled) select.add(new Option('Empty'));
@@ -141,7 +152,7 @@ export function openShop(loadout: Loadout, saved: number) {
         }
     }
     const gun = loadout.slots[loadout.active];
-    stats.replaceChildren(details(gun));
+    stats.replaceChildren(...details(gun));
   }
   refresh();
 }
