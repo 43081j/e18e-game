@@ -7,6 +7,8 @@ import { floor } from './room.ts';
 const startingEnemies = 3;
 const spawnInterval = 0.8;
 const minimumDistance = 80;
+const swarmInterval = 5;
+const swarmSpacing = 16;
 const left = floor.left + 24;
 const right = floor.right - 24;
 const top = floor.top + 24;
@@ -39,11 +41,23 @@ export function createWave() {
 type Wave = ReturnType<typeof createWave>;
 
 function spawn(wave: Wave, player: Player) {
+  // Count spawn groups, so wave three opens with the first swarm.
+  const swarm = wave.pending % swarmInterval === 0;
+  const clearance = minimumDistance + (swarm ? swarmSpacing : 0);
   for (let i = 0; i < entrances.length; i++) {
     const { x, y } = entrances[wave.entrance];
     wave.entrance = (wave.entrance + 1) % entrances.length;
-    if (Math.hypot(x - player.x, y - player.y) < minimumDistance) continue;
-    wave.enemies.push(createEnemy(x, y));
+    if (Math.hypot(x - player.x, y - player.y) < clearance) continue;
+    if (swarm) {
+      const lead = y === top ? swarmSpacing : -swarmSpacing;
+      wave.enemies.push(
+        createEnemy(x, y + lead, 'microdependency'),
+        createEnemy(x - swarmSpacing, y, 'microdependency'),
+        createEnemy(x + swarmSpacing, y, 'microdependency'),
+      );
+    } else {
+      wave.enemies.push(createEnemy(x, y));
+    }
     wave.pending--;
     wave.delay = spawnInterval;
     return;

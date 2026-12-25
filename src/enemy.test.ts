@@ -37,3 +37,14 @@ test('diagonal pursuit reaches contact and moving away breaks it', () => {
   player.x--;
   expect(findContact([enemy], player)).toBeUndefined();
 });
+
+test('microdependencies move faster but need to get closer to hurt the player', () => {
+  const player = createPlayer();
+  const enemy = createEnemy(player.x + 47, player.y, 'microdependency');
+  moveEnemy(enemy, player, 0.5);
+  expect(enemy.x).toBe(player.x + 15);
+  expect(findContact([enemy], player)).toBeUndefined();
+  moveEnemy(enemy, player, 0.05);
+  expect(enemy.x).toBe(player.x + 13);
+  expect(findContact([enemy], player)).toBe(enemy);
+});

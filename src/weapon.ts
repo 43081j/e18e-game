@@ -18,7 +18,6 @@ import { colors } from './sprites/palette.ts';
 import { weaponPose } from './sprites/weapon.ts';
 import type { Target } from './targeting.ts';
 
-const enemyRadius = 7;
 const shotRadius = 2;
 const heatUpSeconds = 1.9;
 const coolDownSeconds = 2;
@@ -144,7 +143,7 @@ function aim(shot: Ray, player: Player, spec: Gun, target?: Target) {
     const dy = target.y - shot.y;
     const distance = Math.hypot(dx, dy);
     // Keep firing forward when a long barrel already overlaps the target.
-    if (distance > (spec.longBarrel ? enemyRadius : 0)) {
+    if (distance > (spec.longBarrel ? (target.radius ?? 0) : 0)) {
       shot.dx = dx / distance;
       shot.dy = dy / distance;
     }
@@ -198,7 +197,8 @@ function fire(
 }
 
 // Distance along the ray to the first point inside the enemy hitbox.
-function hitDistance(ray: Ray, enemy: Enemy, radius: number) {
+function hitDistance(ray: Ray, enemy: Enemy, padding = 0) {
+  const radius = enemy.radius + padding;
   const x = enemy.x - ray.x;
   const y = enemy.y - ray.y;
   const across = x * ray.dy - y * ray.dx;
@@ -212,7 +212,7 @@ function firstHit(shot: Shot, travel: number, enemies: Enemy[]) {
   let first = -1;
   let closest = Infinity;
   for (let i = 0; i < enemies.length; i++) {
-    const entry = hitDistance(shot, enemies[i], enemyRadius + shot.radius);
+    const entry = hitDistance(shot, enemies[i], shot.radius);
     if (entry <= travel && entry < closest) {
       closest = entry;
       first = i;
@@ -358,7 +358,7 @@ export function updateWeapon(
     }
     if (ready && enemies && beam.length > 0) {
       for (let i = enemies.length - 1; i >= 0; i--) {
-        if (hitDistance(beam, enemies[i], enemyRadius) <= beam.length)
+        if (hitDistance(beam, enemies[i]) <= beam.length)
           damage(enemies, i, gun, weapon.kills);
       }
     }
@@ -406,9 +406,7 @@ function advanceShot(
   const limit = Math.min(travel * Math.min(1, impact), edge);
   const index = enemies ? firstHit(shot, limit, enemies) : -1;
   const distance =
-    enemies && index !== -1
-      ? hitDistance(shot, enemies[index], enemyRadius + radius)
-      : limit;
+    enemies && index !== -1 ? hitDistance(shot, enemies[index], radius) : limit;
   shot.x += shot.dx * distance;
   shot.y += shot.dy * distance;
   if (index !== -1 || impact !== Infinity || edge <= travel) {

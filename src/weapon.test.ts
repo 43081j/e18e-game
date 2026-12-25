@@ -321,3 +321,36 @@ test('a Vanilla JS round reusing a Knip shot cannot execute a wounded dependency
   expect(weapon.shots).toHaveLength(1);
   expect(other.health).toBe(1);
 });
+
+test('a round misses a grazing microdependency and kills the one behind it', () => {
+  const weapon = createWeapon();
+  const player = createPlayer();
+  player.facing = { x: 1, y: 0 };
+  const near = createEnemy(228, player.y + 10, 'microdependency');
+  const direct = createEnemy(252, player.y + 2, 'microdependency');
+  const enemies = [near, direct];
+  updateWeapon(weapon, player, true, 0, undefined, enemies);
+  for (let i = 0; i < 4; i++)
+    updateWeapon(weapon, player, false, 0.05, undefined, enemies);
+  expect(enemies).toEqual([near]);
+  expect(weapon.kills).toEqual([direct]);
+});
+
+test('a laser counts each microdependency kill and misses a smaller target off-axis', () => {
+  const weapon = createWeapon();
+  weapon.gun = catalogue.find((gun) => gun.name === 'esbuild')!;
+  const player = createPlayer();
+  player.facing = { x: 1, y: 0 };
+  const near = createEnemy(228, player.y + 8, 'microdependency');
+  const large = createEnemy(246, player.y + 8);
+  const enemies = [
+    near,
+    large,
+    createEnemy(268, player.y + 2, 'microdependency'),
+    createEnemy(290, player.y + 2, 'microdependency'),
+  ];
+  updateWeapon(weapon, player, true, 0, undefined, enemies);
+  expect(enemies).toEqual([near, large]);
+  expect(large.health).toBe(2);
+  expect(weapon.kills).toHaveLength(2);
+});

@@ -5,6 +5,7 @@ export interface Target {
   x: number;
   y: number;
   health?: number;
+  radius?: number;
 }
 
 export function selectTarget(
