@@ -178,18 +178,18 @@ button:enabled:hover {
   display: grid;
   gap: 0.4em;
 }
-#offers > div {
+#offers > div,
+#stats {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) 5em;
   row-gap: 0.2em;
   padding: 0.45em 0.6em;
   background: #1c1d29;
   border-left: 3px solid #6272a4;
 }
 #offers button {
-  grid-area: 1/2/3;
   font-size: 0.9em;
-  min-width: 8ch;
+  min-width: 0;
   padding: 0.45em;
 }
 #offers button:disabled {
@@ -198,7 +198,7 @@ button:enabled:hover {
   cursor: default;
 }
 #rewards small,
-#stats {
+.bars {
   color: #c7c9dc;
   font-weight: 400;
   font-size: 0.875em;
@@ -217,13 +217,100 @@ button:enabled:hover {
   font: inherit;
   width: 100%;
 }
+.gun-details small {
+  margin-left: 1em;
+}
+
+.bars {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.8em;
+  margin-top: 0.25em;
+}
+.bars label {
+  cursor: help;
+  --fill: #ff79c6;
+}
+.bars label:nth-child(2) {
+  --fill: #f1fa8c;
+}
+.bars label:nth-child(3) {
+  --fill: #8be9fd;
+}
+.bars label:nth-child(4) {
+  --fill: #50fa7b;
+}
+
+meter {
+  display: block;
+  appearance: none;
+  background: #44475a;
+  border: 0;
+  width: 100%;
+  height: 0.6em;
+  margin-top: 0.25em;
+  mask: repeating-linear-gradient(
+    90deg,
+    #000 0 calc(10% - 1px),
+    transparent 0 10%
+  );
+}
+meter::-webkit-meter-inner-element {
+  display: block;
+  height: 100%;
+}
+meter::-webkit-meter-bar {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  height: 100%;
+}
+meter::-webkit-meter-optimum-value {
+  background: var(--fill);
+}
+meter::-moz-meter-bar {
+  background: var(--fill);
+}
+
 #stats {
   margin: 0.6em 0 1em;
+  gap: 0.6em;
+  align-items: center;
+  border-color: #50fa7b;
+}
+#stats::after {
+  content: 'Active';
+  text-align: center;
+  color: #50fa7b;
+  font-size: 0.9em;
+}
+@media (width >= 660px) {
+  #stats {
+    grid-template-columns: calc(40% - 0.6em) minmax(0, 1fr) 5em;
+  }
+  #stats .gun-details {
+    display: contents;
+  }
+  #stats .bars {
+    margin: 0;
+    margin-left: 1.6em;
+  }
 }
 #rewards form button {
   width: 100%;
 }
 @media (width < 660px) {
+  #rewards {
+    padding: 0.8em;
+  }
+  #rewards dl {
+    row-gap: 0.25em;
+  }
+  .columns {
+    gap: 1em;
+    padding: 0.65em 0;
+    margin: 0.65em 0;
+  }
   .columns {
     grid-template-columns: 1fr;
   }
@@ -233,5 +320,28 @@ button:enabled:hover {
   }
   .slots label {
     min-width: 12em;
+  }
+}
+
+@media (width < 740px) {
+  .bars {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 0.3em;
+  }
+}
+@media (height < 540px) and (width >= 660px) {
+  #rewards {
+    padding: 0.75em;
+    font-size: 0.8rem;
+  }
+  .columns {
+    margin: 0.55em 0;
+    padding: 0.55em 0;
+  }
+  #rewards h2 {
+    margin-bottom: 0.4em;
+  }
+  #stats {
+    margin: 0.4em 0;
   }
 }

@@ -1,4 +1,5 @@
 import {
+  catalogue,
   equip,
   purchase,
   rollOffers,
@@ -12,8 +13,41 @@ const budget = document.querySelector('#budget')!;
 const slots = document.querySelectorAll<HTMLSelectElement>('#loadout select');
 const stats = document.querySelector('#stats')!;
 
+const maxDamage = Math.max(...catalogue.map((gun) => gun.damage));
+const maxRate = Math.max(...catalogue.map((gun) => gun.rate));
+const maxSpeed = Math.max(...catalogue.map((gun) => gun.speed));
+
+function stat(name: string, value: number, max: number, unit: string) {
+  const label = document.createElement('label');
+  const meter = document.createElement('meter');
+  meter.max = max;
+  meter.value = value;
+  label.title = `${name}: ${value}${unit}`;
+  meter.setAttribute('aria-valuetext', `${value}${unit}`);
+  label.append(name, meter);
+  return label;
+}
+
 function details(gun: Gun) {
-  return `${gun.damage} dmg · ${gun.rate}/s · ${gun.speed} px/s · ${gun.size} MB · ${100 - slowdown(gun)}% move`;
+  const info = document.createElement('div');
+  info.className = 'gun-details';
+  const title = document.createElement('strong');
+  title.textContent = gun.name;
+  title.style.color = gun.color;
+  const size = document.createElement('small');
+  size.textContent = `${gun.size} MB`;
+  const bars = document.createElement('div');
+  bars.className = 'bars';
+  bars.append(
+    stat('Damage', gun.damage, maxDamage, ' per hit'),
+    stat('Fire rate', gun.rate, maxRate, ' shots/s'),
+    stat('Velocity', gun.speed, maxSpeed, ' px/s'),
+    stat('Mobility', 100 - slowdown(gun), 100, '% movement speed'),
+  );
+  const heading = document.createElement('span');
+  heading.append(title, size);
+  info.append(heading, bars);
+  return info;
 }
 
 export function openShop(loadout: Loadout, saved: number) {
@@ -36,17 +70,12 @@ export function openShop(loadout: Loadout, saved: number) {
   if (!loadout.offers.length) offers.textContent = 'All weapons acquired.';
   for (const gun of loadout.offers) {
     const row = document.createElement('div');
-    const title = document.createElement('strong');
-    title.textContent = gun.name;
-    title.style.color = gun.color;
-    const info = document.createElement('small');
-    info.textContent = details(gun);
     const buy = document.createElement('button');
 
     buy.addEventListener('click', () => {
       if (purchase(loadout, gun, saved)) refresh();
     });
-    row.append(title, info, buy);
+    row.append(details(gun), buy);
     offers.append(row);
   }
   function refresh() {
@@ -74,7 +103,7 @@ export function openShop(loadout: Loadout, saved: number) {
         }
     }
     const gun = loadout.slots[loadout.active];
-    stats.textContent = `${gun.name} · ${details(gun)}`;
+    stats.replaceChildren(details(gun));
   }
   refresh();
 }
