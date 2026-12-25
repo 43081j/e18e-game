@@ -46,16 +46,16 @@ export function moveEnemy(
   enemy.stride = (enemy.stride + travel) % 8;
 }
 
-export function touchingPlayer(enemies: Enemy[], player: Player) {
+export function findContact(enemies: Enemy[], player: Player) {
   for (const enemy of enemies) {
     // Allow for rounding when pursuit stops exactly at contact.
     if (
       Math.hypot(enemy.x - player.x, enemy.y - player.y) <=
       contactDistance + contactTolerance
     )
-      return true;
+      return enemy;
   }
-  return false;
+  return undefined;
 }
 
 export function drawEnemy(ctx: CanvasRenderingContext2D, enemy: Enemy) {

@@ -34,20 +34,52 @@ test('walls stop movement while allowing sliding', () => {
 
 test('sustained contact takes one heart per second and stops at zero', () => {
   const player = createPlayer();
-  updateHealth(player, true, 0);
+  const source = { x: player.x - 15, y: player.y };
+  updateHealth(player, source, 0);
   expect(player.health).toBe(4);
-  updateHealth(player, true, 0.75);
+  updateHealth(player, source, 0.75);
   expect(player.health).toBe(4);
-  updateHealth(player, true, 0.25);
+  updateHealth(player, source, 0.25);
   expect(player.health).toBe(3);
-  for (let i = 0; i < 5; i++) updateHealth(player, true, 1);
+  for (let i = 0; i < 5; i++) updateHealth(player, source, 1);
   expect(player.health).toBe(0);
 });
 
 test('immunity expires away from enemies without taking another hit', () => {
   const player = createPlayer();
-  updateHealth(player, true, 0);
-  updateHealth(player, false, 1);
+  const source = { x: player.x - 15, y: player.y };
+  updateHealth(player, source, 0);
+  updateHealth(player, undefined, 1);
   expect(player.health).toBe(4);
   expect(player.immunity).toBe(0);
+});
+
+test.each([30, 60, 144])(
+  'a hit nudges the player once without turning them at %i fps',
+  (fps) => {
+    const player = createPlayer();
+    const { x, y } = player;
+    const source = { x: x + 9, y: y - 12 };
+    updateHealth(player, source, 0);
+    const keys = new Set<string>();
+    for (let i = 0; i < fps / 2; i++) {
+      movePlayer(player, keys, 1 / fps);
+      updateHealth(player, source, 1 / fps);
+    }
+    expect(player.x).toBeCloseTo(x - 4.8);
+    expect(player.y).toBeCloseTo(y + 6.4);
+    expect(player.facing).toEqual({ x: 0, y: 1 });
+    expect(player.stride).toBe(0);
+  },
+);
+
+test('knockback respects walls while the player keeps moving', () => {
+  const player = createPlayer();
+  const { x, y } = player;
+  const walls = [{ left: x + 10, right: x + 26, top: y - 24, bottom: y + 24 }];
+  updateHealth(player, { x: x - 15, y }, 0);
+  movePlayer(player, new Set(['KeyW']), 0.12, walls);
+  expect(player.x).toBe(x + 2);
+  expect(player.y).toBeLessThan(y);
+  expect(player.facing).toEqual({ x: 0, y: -1 });
 });

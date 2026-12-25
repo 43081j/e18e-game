@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { createEnemy, moveEnemy, touchingPlayer } from './enemy.ts';
+import { createEnemy, moveEnemy, findContact } from './enemy.ts';
 import { createPlayer, movePlayer } from './player.ts';
 import { nearestTarget } from './targeting.ts';
 import { createRoutes, nextLayout, updateRoutes, wallHit } from './walls.ts';
@@ -28,7 +28,7 @@ test('a bug goes around cover and reaches the player', () => {
       wallHit(walls, before, enemy.x - before.x, enemy.y - before.y, 8),
     ).toBe(Infinity);
   }
-  expect(touchingPlayer([enemy], player)).toBe(true);
+  expect(findContact([enemy], player)).toBe(enemy);
 });
 
 test('auto-aim skips a nearer enemy behind cover', () => {

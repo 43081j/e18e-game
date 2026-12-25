@@ -7,6 +7,8 @@ import { catalogue } from './loadout.ts';
 import { back, front, profile } from './sprites/player.ts';
 
 const immunityDuration = 1;
+const knockbackDistance = 8;
+const knockbackDuration = 0.12;
 
 export function createPlayer() {
   return {
@@ -16,6 +18,7 @@ export function createPlayer() {
     stride: 0,
     health: 5,
     immunity: 0,
+    knockback: { x: 0, y: 0, remaining: 0 },
   };
 }
 
@@ -24,14 +27,21 @@ const speed = 80;
 
 export function updateHealth(
   player: Player,
-  touching: boolean,
+  source: { x: number; y: number } | undefined,
   seconds: number,
 ) {
   player.immunity = Math.max(0, player.immunity - seconds);
-  if (!touching || player.immunity > 0 || player.health === 0) return;
+  if (!source || player.immunity > 0 || player.health === 0) return;
 
   player.health--;
   player.immunity = immunityDuration;
+  const dx = player.x - source.x;
+  const dy = player.y - source.y;
+  const distance = Math.hypot(dx, dy);
+  const push = player.knockback;
+  push.x = distance ? dx / distance : -player.facing.x;
+  push.y = distance ? dy / distance : -player.facing.y;
+  push.remaining = knockbackDuration;
 }
 
 export function movePlayer(
@@ -48,22 +58,30 @@ export function movePlayer(
     Number(keys.has('KeyS') || keys.has('ArrowDown')) -
     Number(keys.has('KeyW') || keys.has('ArrowUp'));
   const length = Math.hypot(dx, dy);
-  if (!length) {
+  const push = player.knockback;
+  if (!length && !push.remaining) {
     player.stride = 0;
     return;
   }
-
-  player.facing.x = dx / length;
-  player.facing.y = dy / length;
-  const x = player.x + player.facing.x * speed * speedFactor * seconds;
-  const y = player.y + player.facing.y * speed * speedFactor * seconds;
+  if (length) {
+    player.facing.x = dx / length;
+    player.facing.y = dy / length;
+  }
+  const walk = length ? speed * speedFactor * seconds : 0;
+  // Use the change in remaining distance so the push eases out at any frame rate.
+  const before = push.remaining / knockbackDuration;
+  push.remaining = Math.max(0, push.remaining - seconds);
+  const after = push.remaining / knockbackDuration;
+  const recoil = knockbackDistance * (before * before - after * after);
+  const x = player.x + player.facing.x * walk + push.x * recoil;
+  const y = player.y + player.facing.y * walk + push.y * recoil;
   const nextX = Math.max(floor.left + 7, Math.min(floor.right - 7, x));
   const nextY = Math.max(floor.top + 9, Math.min(floor.bottom - 9, y));
   const oldX = player.x;
   const oldY = player.y;
   slide(player, nextX, nextY, walls);
   const distance = Math.hypot(player.x - oldX, player.y - oldY);
-  player.stride = distance ? (player.stride + distance) % 16 : 0;
+  player.stride = length && distance ? (player.stride + distance) % 16 : 0;
 }
 
 export function walkingLift(player: Player) {

@@ -1,6 +1,6 @@
 import { createLoadout, slowdown } from './loadout.ts';
 import { openShop } from './shop.ts';
-import { drawEnemy, moveEnemy, touchingPlayer } from './enemy.ts';
+import { drawEnemy, moveEnemy, findContact } from './enemy.ts';
 import {
   createPlayer,
   drawPlayer,
@@ -181,7 +181,7 @@ const frame: FrameRequestCallback = (time) => {
   }
   firePressed = false;
   const before = player.health;
-  updateHealth(player, touchingPlayer(enemies, player), seconds);
+  updateHealth(player, findContact(enemies, player), seconds);
   if (before !== player.health) {
     rewards.clean = false;
     showHealth();

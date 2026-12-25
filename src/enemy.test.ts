@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { createEnemy, moveEnemy, touchingPlayer } from './enemy.ts';
+import { createEnemy, moveEnemy, findContact } from './enemy.ts';
 import { createPlayer } from './player.ts';
 
 test('pursuit tracks the player at a constant speed in any direction', () => {
@@ -31,9 +31,9 @@ test('pursuit stops at contact without overshooting or jittering', () => {
 test('diagonal pursuit reaches contact and moving away breaks it', () => {
   const player = createPlayer();
   const enemy = createEnemy();
-  expect(touchingPlayer([enemy], player)).toBe(false);
+  expect(findContact([enemy], player)).toBeUndefined();
   moveEnemy(enemy, player, 5);
-  expect(touchingPlayer([enemy], player)).toBe(true);
+  expect(findContact([enemy], player)).toBe(enemy);
   player.x--;
-  expect(touchingPlayer([enemy], player)).toBe(false);
+  expect(findContact([enemy], player)).toBeUndefined();
 });
