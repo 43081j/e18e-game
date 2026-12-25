@@ -93,12 +93,36 @@ canvas {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding-inline: calc(5 * var(--pixel));
+  padding-inline: calc(3 * var(--pixel));
 }
 
 #health {
   --health: attr(aria-valuenow type(<integer>));
   gap: 2em;
+}
+
+#hud #dash {
+  --ready: attr(aria-valuenow type(<integer>));
+  font: calc(5 * var(--pixel))/1 var(--arcade);
+  position: relative;
+  text-transform: uppercase;
+  color: #a7acc5;
+  padding-bottom: calc(2 * var(--pixel));
+}
+
+#dash::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(2 * var(--pixel));
+  background: linear-gradient(
+    to right,
+    #8be9fd calc(var(--ready) * 1%),
+    #44475a 0
+  );
+}
+#hud #dash[aria-valuenow='100'] {
+  color: #8be9fd;
 }
 
 #hud:has(#cleanup:not([hidden])) {
@@ -113,6 +137,15 @@ canvas {
 
 #wave {
   color: #8be9fd;
+}
+
+#hud > output {
+  font-size: calc(6 * var(--pixel));
+}
+
+#hud:has(#cleanup[hidden]) #balance::after {
+  content: ' saved';
+  white-space: pre;
 }
 
 #balance {

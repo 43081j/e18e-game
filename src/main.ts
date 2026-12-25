@@ -15,6 +15,9 @@ import { openShop } from './shop.ts';
 import { drawEnemy, moveEnemy, findContact, type Enemy } from './enemy.ts';
 import {
   createPlayer,
+  dashCooldown,
+  drawDashTrail,
+  startDash,
   drawPlayer,
   maxHealth,
   movePlayer,
@@ -42,6 +45,7 @@ if (!background) throw new Error('Offscreen Canvas 2D unavailable');
 
 const contributor = document.querySelector<HTMLElement>('#contributor')!;
 const contributorName = contributor.querySelector('strong')!;
+const dashMeter = document.querySelector<HTMLElement>('#dash')!;
 const health = document.querySelector<HTMLElement>('#health')!;
 const gameOver = document.querySelector<HTMLDialogElement>('#game-over')!;
 let player = createPlayer();
@@ -70,7 +74,7 @@ function rewardKills(defeated: readonly Enemy[]) {
 }
 
 function showBalance() {
-  balance.textContent = `${rewards.balance} KB saved`;
+  balance.textContent = `${rewards.balance} KB`;
 }
 showBalance();
 
@@ -152,6 +156,8 @@ let cleanupPressed = false;
 let firePressed = false;
 const keys = new Set<string>();
 const controls = new Set([
+  'ShiftLeft',
+  'ShiftRight',
   'KeyE',
   'KeyQ',
   'Digit1',
@@ -181,7 +187,9 @@ window.addEventListener('keydown', (event) => {
     return;
   event.preventDefault();
   if (event.repeat) return;
-  if (event.code === 'KeyE') cleanupPressed = true;
+  if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') {
+    if (!wave.cleared) startDash(player, keys);
+  } else if (event.code === 'KeyE') cleanupPressed = true;
   else if (event.code === 'KeyQ') switchGun(1 - loadout.active);
   else if (event.code === 'Digit1') switchGun(0);
   else if (event.code === 'Digit2') switchGun(1);
@@ -205,6 +213,7 @@ rewardsDialog.addEventListener('close', () => {
   cleanupLabel.hidden = !loadout.e18e;
   switchGun(loadout.active);
   nextWave(wave, player);
+  player.dash.cooldown = 0;
   timeUntilRewards = rewardsDelay;
   showWave();
   weapon.shots.length = 0;
@@ -285,6 +294,7 @@ const frame: FrameRequestCallback = (time) => {
   context.drawImage(room, 0, 0);
   drawLights(context, time);
   drawHearts(context, hearts);
+  drawDashTrail(context, player);
   drawLinks(context, enemies);
   for (const enemy of enemies) drawEnemy(context, enemy);
   drawShots(context, weapon);
@@ -296,6 +306,11 @@ const frame: FrameRequestCallback = (time) => {
   const name = wave.contributor?.name ?? '';
   if (contributorName.textContent !== name) contributorName.textContent = name;
   contributor.hidden = !name;
+  const readiness = String(
+    Math.floor(100 * (1 - player.dash.cooldown / dashCooldown)),
+  );
+  if (dashMeter.getAttribute('aria-valuenow') !== readiness)
+    dashMeter.setAttribute('aria-valuenow', readiness);
   showWeaponProgress();
   if (player.health === 0) {
     keys.clear();

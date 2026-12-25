@@ -11,6 +11,16 @@ export const maxHealth = 5;
 const immunityDuration = 1;
 const knockbackDistance = 8;
 const knockbackDuration = 0.12;
+export const dashCooldown = 1.25;
+const dashDuration = 0.14;
+const dashDistance = 48;
+const trailDuration = 0.12;
+
+interface Afterimage {
+  x: number;
+  y: number;
+  remaining: number;
+}
 
 export function createPlayer() {
   return {
@@ -20,6 +30,12 @@ export function createPlayer() {
     stride: 0,
     health: maxHealth,
     immunity: 0,
+    dash: {
+      remaining: 0,
+      cooldown: 0,
+      trail: [] as Afterimage[],
+      facing: { x: 0, y: 1 },
+    },
     knockback: { x: 0, y: 0, remaining: 0 },
   };
 }
@@ -33,7 +49,13 @@ export function updateHealth(
   seconds: number,
 ) {
   player.immunity = Math.max(0, player.immunity - seconds);
-  if (!source || player.immunity > 0 || player.health === 0) return;
+  if (
+    !source ||
+    player.dash.remaining > 0 ||
+    player.immunity > 0 ||
+    player.health === 0
+  )
+    return;
 
   player.health--;
   player.immunity = immunityDuration;
@@ -46,13 +68,7 @@ export function updateHealth(
   push.remaining = knockbackDuration;
 }
 
-export function movePlayer(
-  player: Player,
-  keys: ReadonlySet<string>,
-  seconds: number,
-  walls: readonly Wall[] = noWalls,
-  speedFactor = 1,
-) {
+function faceMovement(player: Player, keys: ReadonlySet<string>) {
   const dx =
     Number(keys.has('KeyD') || keys.has('ArrowRight')) -
     Number(keys.has('KeyA') || keys.has('ArrowLeft'));
@@ -60,14 +76,58 @@ export function movePlayer(
     Number(keys.has('KeyS') || keys.has('ArrowDown')) -
     Number(keys.has('KeyW') || keys.has('ArrowUp'));
   const length = Math.hypot(dx, dy);
+  if (length) {
+    player.facing.x = dx / length;
+    player.facing.y = dy / length;
+  }
+  return length;
+}
+
+export function startDash(player: Player, keys: ReadonlySet<string>) {
+  const { dash } = player;
+  if (dash.cooldown > 0 || !player.health) return;
+  faceMovement(player, keys);
+  dash.facing.x = player.facing.x;
+  dash.facing.y = player.facing.y;
+  dash.remaining = dashDuration;
+  dash.cooldown = dashCooldown;
+  player.knockback.remaining = 0;
+  player.stride = 0;
+}
+
+export function movePlayer(
+  player: Player,
+  keys: ReadonlySet<string>,
+  seconds: number,
+  walls: readonly Wall[] = noWalls,
+  speedFactor = 1,
+) {
+  const { dash } = player;
+  dash.cooldown = Math.max(0, dash.cooldown - seconds);
+  for (const echo of dash.trail) echo.remaining -= seconds;
+  while (dash.trail.length && dash.trail[0].remaining <= 0) dash.trail.shift();
+  if (dash.remaining > 0) {
+    const elapsed = Math.min(seconds, dash.remaining);
+    const distance = (dashDistance * elapsed) / dashDuration;
+    const last = dash.trail.at(-1);
+    if (!last || Math.hypot(last.x - player.x, last.y - player.y) >= 7) {
+      dash.trail.push({ x: player.x, y: player.y, remaining: trailDuration });
+    }
+    moveTo(
+      player,
+      player.x + dash.facing.x * distance,
+      player.y + dash.facing.y * distance,
+      walls,
+    );
+    dash.remaining -= elapsed;
+    seconds -= elapsed;
+    if (seconds <= 0) return;
+  }
+  const length = faceMovement(player, keys);
   const push = player.knockback;
   if (!length && !push.remaining) {
     player.stride = 0;
     return;
-  }
-  if (length) {
-    player.facing.x = dx / length;
-    player.facing.y = dy / length;
   }
   const walk = length ? speed * speedFactor * seconds : 0;
   // Use the change in remaining distance so the push eases out at any frame rate.
@@ -97,6 +157,20 @@ export function moveTo(
 
 export function walkingLift(player: Player) {
   return Math.floor(player.stride / 4) % 2;
+}
+
+export function drawDashTrail(ctx: CanvasRenderingContext2D, player: Player) {
+  const { trail, facing } = player.dash;
+  if (!trail.length) return;
+  const pose = facing.y < 0 ? back : facing.y > 0 ? front : profile;
+  for (const echo of trail) {
+    ctx.save();
+    ctx.globalAlpha = (0.45 * echo.remaining) / trailDuration;
+    ctx.translate(Math.round(echo.x), Math.round(echo.y));
+    if (facing.x < 0) ctx.scale(-1, 1);
+    drawSprite(ctx, pose, -7, -8, colors.f);
+    ctx.restore();
+  }
 }
 
 export function drawPlayer(
