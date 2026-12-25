@@ -26,8 +26,8 @@ const crossing = 0.34;
 const dash = 0.16;
 
 const visit = {
-  firstWave: 1,
-  chance: 1,
+  firstWave: 3,
+  chance: 0.15,
   lifetime: 10,
 };
 
