@@ -57,6 +57,20 @@ showWave();
 let weapon = createWeapon();
 let loadout = createLoadout();
 const equipped = document.querySelector('#equipped')!;
+const heat = document.querySelector<HTMLElement>('#heat')!;
+
+function showHeat() {
+  if (!weapon.heat) {
+    if (!heat.hidden) heat.hidden = true;
+    return;
+  }
+  if (heat.hidden) heat.hidden = false;
+  heat.style.setProperty('--x', `${Math.round(player.x)}em`);
+  heat.style.top = `${Math.round(player.y) - 16}em`;
+  heat.setAttribute('aria-valuenow', String(Math.ceil(weapon.heat * 100)));
+  heat.classList.toggle('overheated', weapon.overheated);
+}
+
 function switchGun(slot: number) {
   if (!loadout.slots[slot]) return;
   loadout.active = slot;
@@ -177,7 +191,8 @@ const frame: FrameRequestCallback = (time) => {
   drawLights(context, time);
   for (const enemy of enemies) drawEnemy(context, enemy);
   drawShots(context, weapon);
-  drawPlayer(context, player, weapon.gun.color);
+  drawPlayer(context, player, weapon.gun);
+  showHeat();
   if (player.health === 0) {
     keys.clear();
     gameOver.showModal();

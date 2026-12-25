@@ -46,7 +46,8 @@ test('multiple purchases share a budget and previously owned guns can swap slots
 test('a shot keeps its damage and speed after switching weapons', () => {
   const player = createPlayer();
   const weapon = createWeapon();
-  const cannon = catalogue[4];
+  const cannon = catalogue.find((gun) => gun.name === 'Cannon')!;
+  if (cannon.speed === 'instant') throw new Error('Expected a projectile');
   weapon.gun = cannon;
   expect(slowdown(cannon)).toBeGreaterThan(slowdown(catalogue[0]));
   updateWeapon(weapon, player, true, 0);

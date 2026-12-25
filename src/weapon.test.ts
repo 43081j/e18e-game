@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { catalogue } from './loadout.ts';
 import { createEnemy } from './enemy.ts';
 import { createPlayer, movePlayer } from './player.ts';
 import { createWeapon, updateWeapon } from './weapon.ts';
@@ -96,4 +97,118 @@ test('a fast shot hits the first body along its path and preserves survivor orde
   expect(weapon.shots[0].active).toBe(false);
   expect(far.health).toBe(3);
   expect(miss.health).toBe(3);
+});
+
+function laser() {
+  const weapon = createWeapon();
+  weapon.gun = catalogue.find((gun) => gun.name === 'esbuild')!;
+  return weapon;
+}
+
+test.each([30, 60, 144])(
+  'esbuild deals six hits per second at %i fps',
+  (fps) => {
+    const player = createPlayer();
+    const weapon = laser();
+    const enemy = createEnemy(player.x, player.y + 50);
+    enemy.health = 20;
+    const enemies = [enemy];
+    for (let i = 0; i < fps; i++)
+      updateWeapon(weapon, player, true, 1 / fps, enemy, enemies);
+    expect(enemy.health).toBe(14);
+    expect(weapon.shots).toHaveLength(0);
+  },
+);
+
+test('the beam pierces aligned bugs and stops at cover', () => {
+  const player = createPlayer();
+  player.facing = { x: 1, y: 0 };
+  const weapon = laser();
+  const enemies = [
+    createEnemy(220, 122),
+    createEnemy(245, 122),
+    createEnemy(280, 122),
+    createEnemy(230, 140),
+  ];
+  const walls = [{ left: 260, top: 100, right: 276, bottom: 148 }];
+  updateWeapon(weapon, player, true, 0, undefined, enemies, walls);
+  expect(enemies.map((e) => e.health)).toEqual([2, 2, 3, 3]);
+  expect(weapon.beam.x + weapon.beam.length).toBe(260);
+  for (let i = 0; i < 8; i++)
+    updateWeapon(weapon, player, true, 0.05, undefined, enemies, walls);
+  expect(enemies.map((e) => e.x)).toEqual([280, 230]);
+});
+
+test('the beam follows aim between ticks, disappears on release and cannot fire through a wall at the muzzle', () => {
+  const player = createPlayer();
+  const weapon = laser();
+  updateWeapon(weapon, player, true, 0);
+  expect(weapon.beam.y + weapon.beam.length).toBe(208);
+  updateWeapon(weapon, player, true, 0.01, createEnemy(220, 160));
+  expect(weapon.beam.dx).toBeGreaterThan(0);
+  updateWeapon(weapon, player, false, 0.01);
+  expect(weapon.beam.length).toBe(0);
+  updateWeapon(
+    weapon,
+    player,
+    true,
+    0.01,
+    undefined,
+    [],
+    [{ left: 170, right: 210, top: 130, bottom: 146 }],
+  );
+  expect(weapon.beam.length).toBe(0);
+});
+
+test.each([30, 60, 144])(
+  'sustained laser fire locks for two seconds at %i fps',
+  (fps) => {
+    const player = createPlayer();
+    const weapon = laser();
+    const enemy = createEnemy(player.x, player.y + 50);
+    enemy.health = 50;
+    const enemies = [enemy];
+    for (let i = 0; i < 2 * fps; i++)
+      updateWeapon(weapon, player, true, 1 / fps, enemy, enemies);
+    expect(weapon.overheated).toBe(true);
+    expect(weapon.heat).toBe(1);
+    expect(weapon.beam.length).toBe(0);
+    expect(enemy.health).toBe(38);
+    for (let i = 1; i < 2 * fps; i++)
+      updateWeapon(weapon, player, true, 1 / fps, enemy, enemies);
+    expect(weapon.overheated).toBe(true);
+    expect(enemy.health).toBe(38);
+    updateWeapon(weapon, player, true, 1 / fps, enemy, enemies);
+    expect(weapon.overheated).toBe(false);
+    expect(weapon.beam.length).toBeGreaterThan(0);
+    expect(enemy.health).toBe(37);
+  },
+);
+
+test('releasing the trigger cools the laser between bursts', () => {
+  const player = createPlayer();
+  const weapon = laser();
+  for (let i = 0; i < 20; i++) updateWeapon(weapon, player, true, 0.05);
+  expect(weapon.heat).toBeCloseTo(0.5);
+  for (let i = 0; i < 10; i++) updateWeapon(weapon, player, false, 0.05);
+  expect(weapon.heat).toBeCloseTo(0.25);
+  updateWeapon(weapon, player, true, 0.05);
+  expect(weapon.beam.length).toBeGreaterThan(0);
+  for (let i = 0; i < 12; i++) updateWeapon(weapon, player, false, 0.05);
+  expect(weapon.heat).toBe(0);
+});
+
+test('switching lets the pistol fire while the laser remains locked', () => {
+  const player = createPlayer();
+  const weapon = laser();
+  const gun = weapon.gun;
+  for (let i = 0; i < 40; i++) updateWeapon(weapon, player, true, 0.05);
+  weapon.gun = catalogue[0];
+  updateWeapon(weapon, player, true, 0.05);
+  expect(weapon.shots[0].active).toBe(true);
+  expect(weapon.heat).toBeLessThan(1);
+  weapon.gun = gun;
+  updateWeapon(weapon, player, true, 0.05);
+  expect(weapon.overheated).toBe(true);
+  expect(weapon.beam.length).toBe(0);
 });

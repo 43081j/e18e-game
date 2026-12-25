@@ -1,28 +1,72 @@
-import { catalogue, type Gun } from './loadout.ts';
+import { catalogue, type Gun, type ProjectileGun } from './loadout.ts';
 import { wallHit, noWalls, type Wall } from './walls.ts';
 import type { Enemy } from './enemy.ts';
 import { walkingLift, type Player } from './player.ts';
 import { floor } from './room.ts';
 import { colors } from './sprites/palette.ts';
-import { pistolPose } from './sprites/pistol.ts';
+import { weaponPose } from './sprites/weapon.ts';
 import type { Target } from './targeting.ts';
 
-interface Shot {
-  gun: Gun;
-  active: boolean;
+const enemyRadius = 7;
+const shotRadius = 2;
+const heatUpSeconds = 2;
+const coolDownSeconds = 2;
+const heatTolerance = 1e-9;
+
+interface Ray {
   x: number;
   y: number;
   dx: number;
   dy: number;
 }
 
+interface Shot extends Ray {
+  gun: ProjectileGun;
+  active: boolean;
+}
+
+interface Beam extends Ray {
+  length: number;
+}
+
 export function createWeapon() {
-  return { gun: catalogue[0], cooldown: 0, shots: [] as Shot[] };
+  const beam: Beam = { x: 0, y: 0, dx: 0, dy: 0, length: 0 };
+  return {
+    gun: catalogue[0],
+    cooldown: 0,
+    shots: [] as Shot[],
+    beam,
+    heat: 0,
+    overheated: false,
+  };
 }
 
 type Weapon = ReturnType<typeof createWeapon>;
 
-function fire(shots: Shot[], player: Player, spec: Gun, target?: Target) {
+// Heat is a fraction of capacity. The holstered laser cools even while
+// another weapon is firing.
+function updateHeat(weapon: Weapon, firing: boolean, seconds: number) {
+  if (firing && !weapon.overheated) {
+    weapon.heat += seconds / heatUpSeconds;
+    if (weapon.heat >= 1 - heatTolerance) {
+      weapon.heat = 1;
+      weapon.overheated = true;
+    }
+  } else if (weapon.heat > 0) {
+    weapon.heat -= seconds / coolDownSeconds;
+    if (weapon.heat <= heatTolerance) {
+      weapon.heat = 0;
+      weapon.overheated = false;
+    }
+  }
+}
+
+function fire(
+  shots: Shot[],
+  player: Player,
+  spec: ProjectileGun,
+  target?: Target,
+) {
   // Reuse slots after a hit or wall impact.
   let i = 0;
   while (i < shots.length && shots[i].active) i++;
@@ -36,46 +80,73 @@ function fire(shots: Shot[], player: Player, spec: Gun, target?: Target) {
   });
   shot.gun = spec;
   shot.active = true;
+  aim(shot, player, spec, target);
+  return shot;
+}
+
+function aim(shot: Ray, player: Player, spec: Gun, target?: Target) {
   shot.dx = player.facing.x;
   shot.dy = player.facing.y;
-  const gun = pistolPose(player.facing);
+  const gun = weaponPose(spec.sprites, player.facing);
   shot.x = player.x + (shot.dx < 0 ? -gun.muzzleX - 1 : gun.muzzleX);
   shot.y = player.y + gun.muzzleY - walkingLift(player);
   if (target) {
     const dx = target.x - shot.x;
     const dy = target.y - shot.y;
     const distance = Math.hypot(dx, dy);
-    if (distance > 0) {
+    // Keep the beam pointing forward if the muzzle is already inside the bug.
+    if (distance > (spec.speed === 'instant' ? enemyRadius : 0)) {
       shot.dx = dx / distance;
       shot.dy = dy / distance;
     }
   }
-  return shot;
 }
 
-// Sweep the shot along its unit direction, including hits at the muzzle.
+// Distance along the ray to the first point inside the enemy hitbox.
+function hitDistance(ray: Ray, enemy: Enemy, radius: number) {
+  const x = enemy.x - ray.x;
+  const y = enemy.y - ray.y;
+  const across = x * ray.dy - y * ray.dx;
+  if (Math.abs(across) > radius) return Infinity;
+  const along = x * ray.dx + y * ray.dy;
+  const halfChord = Math.sqrt(radius * radius - across * across);
+  return along + halfChord < 0 ? Infinity : Math.max(0, along - halfChord);
+}
+
 function firstHit(shot: Shot, travel: number, enemies: Enemy[]) {
-  const radius = 7 + 2; // Package body plus projectile radius.
   let first = -1;
   let closest = Infinity;
   for (let i = 0; i < enemies.length; i++) {
-    const x = enemies[i].x - shot.x;
-    const y = enemies[i].y - shot.y;
-    const along = x * shot.dx + y * shot.dy;
-    if (along < -radius || along > travel + radius) continue;
-    const across = x * shot.dy - y * shot.dx;
-    if (Math.abs(across) > radius) continue;
-
-    // The path enters and exits the circle this far either side of its centre.
-    const halfChord = Math.sqrt(radius * radius - across * across);
-    if (along + halfChord < 0) continue;
-    const entry = Math.max(0, along - halfChord);
+    const entry = hitDistance(shot, enemies[i], enemyRadius + shotRadius);
     if (entry <= travel && entry < closest) {
       closest = entry;
       first = i;
     }
   }
   return first;
+}
+
+function damage(enemies: Enemy[], index: number, amount: number) {
+  const enemy = enemies[index];
+  enemy.health = Math.max(0, enemy.health - amount);
+  enemy.flash = 0.08;
+  if (enemy.health === 0) enemies.splice(index, 1);
+}
+
+function beamLength(beam: Beam, walls: readonly Wall[]) {
+  const { x, y, dx, dy } = beam;
+  if (x < floor.left || x >= floor.right || y < floor.top || y >= floor.bottom)
+    return 0;
+  const horizontal = dx
+    ? ((dx > 0 ? floor.right : floor.left) - x) / dx
+    : Infinity;
+  const vertical = dy
+    ? ((dy > 0 ? floor.bottom : floor.top) - y) / dy
+    : Infinity;
+  const length = Math.min(horizontal, vertical);
+  return (
+    length * Math.min(1, wallHit(walls, beam, dx * length, dy * length, 0))
+  );
 }
 
 export function updateWeapon(
@@ -87,17 +158,46 @@ export function updateWeapon(
   enemies?: Enemy[],
   walls: readonly Wall[] = noWalls,
 ) {
+  const laser = weapon.gun.speed === 'instant';
+  updateHeat(weapon, firing && laser, seconds);
+  if (laser && weapon.overheated) firing = false;
+
   const interval = 1 / weapon.gun.rate;
   let fresh: Shot | undefined;
   if (weapon.cooldown > 0) weapon.cooldown -= seconds;
-  if (firing && weapon.cooldown <= 0) {
+  const beam = weapon.beam;
+  beam.length = 0;
+  const ready = weapon.cooldown <= 0;
+  if (firing && weapon.gun.speed === 'instant') {
+    // Track every frame, but apply damage only at the weapon's tick rate.
+    aim(beam, player, weapon.gun, target);
+    if (
+      wallHit(walls, player, beam.x - player.x, beam.y - player.y, 0) ===
+      Infinity
+    ) {
+      beam.length = beamLength(beam, walls);
+    }
+    if (ready && enemies && beam.length > 0) {
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        if (hitDistance(beam, enemies[i], enemyRadius) <= beam.length)
+          damage(enemies, i, weapon.gun.damage);
+      }
+    }
+  } else if (firing && ready && weapon.gun.speed !== 'instant') {
     fresh = fire(weapon.shots, player, weapon.gun, target);
     if (
-      wallHit(walls, player, fresh.x - player.x, fresh.y - player.y, 2) !==
-      Infinity
+      wallHit(
+        walls,
+        player,
+        fresh.x - player.x,
+        fresh.y - player.y,
+        shotRadius,
+      ) !== Infinity
     )
       fresh.active = false;
-    weapon.cooldown = interval + weapon.cooldown;
+  }
+  if (firing && ready) {
+    weapon.cooldown += interval;
   } else if (!firing) {
     weapon.cooldown = Math.max(0, weapon.cooldown);
   }
@@ -106,15 +206,18 @@ export function updateWeapon(
     if (!shot.active) continue;
     const elapsed = shot === fresh ? interval - weapon.cooldown : seconds;
     const travel = shot.gun.speed * elapsed;
-    const impact = wallHit(walls, shot, shot.dx * travel, shot.dy * travel, 2);
+    const impact = wallHit(
+      walls,
+      shot,
+      shot.dx * travel,
+      shot.dy * travel,
+      shotRadius,
+    );
     if (enemies) {
       const index = firstHit(shot, travel * Math.min(1, impact), enemies);
       if (index !== -1) {
         shot.active = false;
-        const enemy = enemies[index];
-        enemy.health = Math.max(0, enemy.health - shot.gun.damage);
-        enemy.flash = 0.08;
-        if (enemy.health === 0) enemies.splice(index, 1);
+        damage(enemies, index, shot.gun.damage);
         continue;
       }
     }
@@ -132,7 +235,40 @@ export function updateWeapon(
   }
 }
 
+// Step one pixel at a time along the dominant axis for crisp diagonal lines.
+function drawBeam(ctx: CanvasRenderingContext2D, beam: Beam, color: string) {
+  const { x, y, dx, dy, length } = beam;
+  const steps = Math.ceil(length * Math.max(Math.abs(dx), Math.abs(dy)));
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(
+    floor.left,
+    floor.top,
+    floor.right - floor.left,
+    floor.bottom - floor.top,
+  );
+  ctx.clip();
+  ctx.fillStyle = color;
+  for (let layer = 0; layer < 2; layer++) {
+    const pad = layer === 0 ? 1 : 0;
+    ctx.globalAlpha = layer === 0 ? 0.35 : 1;
+    for (let i = 0; i < steps; i++) {
+      const t = (i * length) / steps;
+      ctx.fillRect(
+        Math.floor(x + dx * t) - pad,
+        Math.floor(y + dy * t) - pad,
+        1 + pad * 2,
+        1 + pad * 2,
+      );
+    }
+  }
+  ctx.fillStyle = colors.k;
+  ctx.fillRect(Math.floor(x), Math.floor(y), 2, 2);
+  ctx.restore();
+}
+
 export function drawShots(ctx: CanvasRenderingContext2D, weapon: Weapon) {
+  if (weapon.beam.length > 0) drawBeam(ctx, weapon.beam, weapon.gun.color);
   for (const shot of weapon.shots) {
     if (!shot.active) continue;
     const x = Math.round(shot.x);

@@ -345,3 +345,50 @@ meter::-moz-meter-bar {
     margin: 0.4em 0;
   }
 }
+
+#heat {
+  --level: attr(aria-valuenow type(<integer>));
+  left: var(--x);
+  position: absolute;
+  font-size: calc(100cqw / 384);
+  translate: -50% 0;
+  width: 22em;
+  height: 2em;
+  border: 1em solid #151520;
+  background: #44475a;
+  pointer-events: none;
+}
+
+#heat::before {
+  content: '';
+  display: block;
+  height: 100%;
+  width: round(up, calc(var(--level) * 1%), 1em);
+  background: color-mix(in srgb, #ff5555 calc(var(--level) * 1%), #f1fa8c);
+}
+
+#heat.overheated {
+  /* Keep the warning inside the room at either edge. */
+  left: clamp(30em, var(--x), 100% - 30em);
+}
+
+#heat.overheated::before {
+  background: #ff5555;
+}
+
+#heat span {
+  display: none;
+}
+
+#heat.overheated span {
+  display: block;
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  translate: -50% 0;
+  padding: 0.15em 0.4em;
+  font: bold 7em monospace;
+  color: #ff7979;
+  background: #151520;
+  white-space: nowrap;
+}

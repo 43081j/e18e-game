@@ -1,4 +1,4 @@
-import type { WeaponPose, WeaponSprites } from './weapon.ts';
+import type { WeaponSprites } from './weapon.ts';
 
 export const pistol: WeaponSprites = {
   right: {
@@ -87,9 +87,3 @@ export const pistol: WeaponSprites = {
     ],
   },
 };
-
-export function pistolPose({ x, y }: { x: number; y: number }): WeaponPose {
-  if (!y) return pistol.right;
-  if (y < 0) return x ? pistol.upRight : pistol.up;
-  return x ? pistol.downRight : pistol.down;
-}

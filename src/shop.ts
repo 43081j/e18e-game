@@ -15,15 +15,23 @@ const stats = document.querySelector('#stats')!;
 
 const maxDamage = Math.max(...catalogue.map((gun) => gun.damage));
 const maxRate = Math.max(...catalogue.map((gun) => gun.rate));
-const maxSpeed = Math.max(...catalogue.map((gun) => gun.speed));
+const maxSpeed = Math.max(
+  ...catalogue.map((gun) => gun.speed).filter((speed) => speed !== 'instant'),
+);
 
-function stat(name: string, value: number, max: number, unit: string) {
+function stat(
+  name: string,
+  value: number,
+  max: number,
+  unit: string,
+  text = `${value}${unit}`,
+) {
   const label = document.createElement('label');
   const meter = document.createElement('meter');
   meter.max = max;
   meter.value = value;
-  label.title = `${name}: ${value}${unit}`;
-  meter.setAttribute('aria-valuetext', `${value}${unit}`);
+  label.title = `${name}: ${text}`;
+  meter.setAttribute('aria-valuetext', text);
   label.append(name, meter);
   return label;
 }
@@ -34,18 +42,29 @@ function details(gun: Gun) {
   const title = document.createElement('strong');
   title.textContent = gun.name;
   title.style.color = gun.color;
-  const size = document.createElement('small');
-  size.textContent = `${gun.size} MB`;
   const bars = document.createElement('div');
   bars.className = 'bars';
   bars.append(
     stat('Damage', gun.damage, maxDamage, ' per hit'),
-    stat('Fire rate', gun.rate, maxRate, ' shots/s'),
-    stat('Velocity', gun.speed, maxSpeed, ' px/s'),
+    stat(
+      'Fire rate',
+      gun.rate,
+      maxRate,
+      gun.speed === 'instant' ? ' hits/s' : ' shots/s',
+    ),
+    gun.speed === 'instant'
+      ? stat('Velocity', maxSpeed, maxSpeed, '', 'Instant')
+      : stat('Velocity', gun.speed, maxSpeed, ' px/s'),
     stat('Mobility', 100 - slowdown(gun), 100, '% movement speed'),
   );
   const heading = document.createElement('span');
-  heading.append(title, size);
+  heading.append(title);
+  if (gun.effect) {
+    const effect = document.createElement('small');
+    effect.textContent = gun.effect;
+    heading.append(effect);
+  }
+  if (gun.description) info.title = gun.description;
   info.append(heading, bars);
   return info;
 }

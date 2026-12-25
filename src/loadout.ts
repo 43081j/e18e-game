@@ -1,8 +1,27 @@
+import { esbuild } from './sprites/esbuild.ts';
+import { pistol } from './sprites/pistol.ts';
 import { colors } from './sprites/palette.ts';
+import type { WeaponSprites } from './sprites/weapon.ts';
+
+interface GunStats {
+  name: string;
+  sprites: WeaponSprites;
+  color: string;
+  effect?: string;
+  description?: string;
+  price: number;
+  size: number;
+  damage: number;
+  rate: number;
+}
+
+export type ProjectileGun = GunStats & { speed: number };
+export type Gun = ProjectileGun | (GunStats & { speed: 'instant' });
 
 // Provisional values for testing the shop. Prices in KB, install sizes in MB.
-export const catalogue = [
+export const catalogue: readonly Gun[] = [
   {
+    sprites: pistol,
     name: 'Pistol',
     price: 0,
     size: 0,
@@ -12,6 +31,7 @@ export const catalogue = [
     color: colors.f,
   },
   {
+    sprites: pistol,
     name: 'Repeater',
     price: 40,
     size: 30,
@@ -21,15 +41,19 @@ export const catalogue = [
     color: colors.b,
   },
   {
-    name: 'Carbine',
+    sprites: esbuild,
+    name: 'esbuild',
+    effect: 'Piercing laser',
+    description: 'No configuration necessary.',
     price: 50,
-    size: 10,
+    size: 5,
     damage: 1,
     rate: 6,
-    speed: 400,
-    color: colors.k,
+    speed: 'instant',
+    color: colors.l,
   },
   {
+    sprites: pistol,
     name: 'Heavy rifle',
     price: 95,
     size: 70,
@@ -39,6 +63,7 @@ export const catalogue = [
     color: colors.d,
   },
   {
+    sprites: pistol,
     name: 'Cannon',
     price: 140,
     size: 120,
@@ -48,8 +73,6 @@ export const catalogue = [
     color: colors['3'],
   },
 ];
-
-export type Gun = (typeof catalogue)[number];
 
 export function createLoadout() {
   return {
