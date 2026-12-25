@@ -2,15 +2,18 @@ import { splitBundle } from './bundle.ts';
 import { damageEnemy, type Enemy } from './enemy.ts';
 import type { Player } from './player.ts';
 import { floor } from './room.ts';
-import type { PickupDefinition } from './pickup.ts';
+import { rollPickup, type PickupDefinition } from './pickup.ts';
 import { colors } from './sprites/palette.ts';
 import { drawZorro, paw } from './sprites/zorro.ts';
+import { createRich, drawRich, updateRich, type Rich } from './rich-harris.ts';
+import { svelte } from './sprites/rich-harris.ts';
 import type { Wave } from './waves.ts';
 
 type Point = { x: number; y: number };
 type Phase = 'enter' | 'crouch' | 'dash' | 'slash' | 'sit' | 'exit';
-export type Contributor = Point & {
-  name: string;
+export type Contributor = Zorro | Rich;
+type Zorro = Point & {
+  name: 'Zorro';
   phase: Phase;
   time: number;
   destination: Point;
@@ -22,10 +25,27 @@ export type Contributor = Point & {
 const crossing = 0.34;
 const dash = 0.16;
 
-export const zorroPaw: PickupDefinition = {
-  firstWave: 3,
-  chance: 0.15,
+const visit = {
+  firstWave: 1,
+  chance: 1,
   lifetime: 10,
+};
+
+const svelteLogo: PickupDefinition = {
+  ...visit,
+  sprite: svelte,
+  onCollect(wave, position) {
+    wave.contributor = createRich(position, wave.routes.walls);
+  },
+};
+
+export function rollContributorPickup(wave: number) {
+  if (wave < visit.firstWave) return undefined;
+  return rollPickup(wave, Math.random() < 0.5 ? zorroPaw : svelteLogo);
+}
+
+export const zorroPaw: PickupDefinition = {
+  ...visit,
   sprite: paw,
   onCollect(wave, destination) {
     const start = nearestEdge(destination);
@@ -54,19 +74,19 @@ function nearestEdge({ x, y }: Point) {
   return { x, y: 240 };
 }
 
-function change(cat: Contributor, phase: Phase) {
+function change(cat: Zorro, phase: Phase) {
   cat.phase = phase;
   cat.time = 0;
 }
 
-function move(cat: Contributor, seconds: number, duration: number) {
+function move(cat: Zorro, seconds: number, duration: number) {
   const fraction = Math.min(1, seconds / (duration - cat.time + seconds));
   cat.x += (cat.destination.x - cat.x) * fraction;
   cat.y += (cat.destination.y - cat.y) * fraction;
   return cat.time >= duration;
 }
 
-function nearest(cat: Contributor, enemies: Enemy[]) {
+function nearest(cat: Zorro, enemies: Enemy[]) {
   let best: Enemy | undefined;
   let distance = Infinity;
   for (const enemy of enemies) {
@@ -86,8 +106,14 @@ export function updateContributor(
   seconds: number,
   kills: Enemy[],
 ) {
-  const cat = wave.contributor;
-  if (!cat) return;
+  const visitor = wave.contributor;
+  if (!visitor) return;
+  if (visitor.name === 'Rich Harris') {
+    if (updateRich(visitor, wave, player, seconds, kills))
+      wave.contributor = undefined;
+    return;
+  }
+  const cat = visitor;
   const { enemies } = wave;
   cat.time += seconds;
   switch (cat.phase) {
@@ -140,9 +166,14 @@ export function updateContributor(
 
 export function drawContributor(
   ctx: CanvasRenderingContext2D,
-  cat: Contributor | undefined,
+  visitor: Contributor | undefined,
 ) {
-  if (!cat) return;
+  if (!visitor) return;
+  if (visitor.name === 'Rich Harris') {
+    drawRich(ctx, visitor);
+    return;
+  }
+  const cat = visitor;
   const { phase, time, left } = cat;
   const x = Math.round(cat.x);
   const y = Math.round(cat.y);

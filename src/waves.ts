@@ -1,5 +1,4 @@
-import { zorroPaw, type Contributor } from './contributor.ts';
-import { rollPickup } from './pickup.ts';
+import { rollContributorPickup, type Contributor } from './contributor.ts';
 import { growSlop, growthInterval } from './ai-slop.ts';
 import { planWave, activeLimit, type Spawn } from './wave-plan.ts';
 import type { EnemyShot } from './enemy-shots.ts';
@@ -33,7 +32,7 @@ export function createWave() {
   const plan = planWave(1);
   return {
     number: 1,
-    pickup: rollPickup(1, zorroPaw),
+    pickup: rollContributorPickup(1),
     contributor: undefined as Contributor | undefined,
     routes: createRoutes(),
     plan,
@@ -125,7 +124,7 @@ export function nextWave(wave: Wave, player: Player) {
   wave.number++;
   wave.plan = planWave(wave.number);
   wave.pending = wave.plan.length;
-  wave.pickup = rollPickup(wave.number, zorroPaw);
+  wave.pickup = rollContributorPickup(wave.number);
   wave.delay = 0;
 }
 

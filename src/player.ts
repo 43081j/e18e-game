@@ -3,7 +3,7 @@ import { drawSprite } from './sprites/draw.ts';
 import { floor } from './room.ts';
 import { colors, damageFlash } from './sprites/palette.ts';
 import { weaponPose } from './sprites/weapon.ts';
-import { catalogue } from './loadout.ts';
+import { catalogue, type Gun } from './loadout.ts';
 import { back, front, profile } from './sprites/player.ts';
 
 export const playerRadius = 8;
@@ -102,7 +102,7 @@ export function walkingLift(player: Player) {
 export function drawPlayer(
   ctx: CanvasRenderingContext2D,
   player: Player,
-  equipped = catalogue[0],
+  equipped: Gun | null = catalogue[0],
 ) {
   const step = Math.floor(player.stride / 4);
   const { x, y } = player.facing;
@@ -135,7 +135,9 @@ export function drawPlayer(
     ctx.fillStyle = tint ?? colors['8'];
     ctx.fillRect(11, 5, 2, 1);
   }
-  const gun = weaponPose(equipped.sprites, player.facing);
-  drawSprite(ctx, gun.rows, 7 + gun.left, 8 + gun.top, tint, equipped.color);
+  if (equipped) {
+    const gun = weaponPose(equipped.sprites, player.facing);
+    drawSprite(ctx, gun.rows, 7 + gun.left, 8 + gun.top, tint, equipped.color);
+  }
   ctx.restore();
 }

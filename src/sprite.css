@@ -1,0 +1,135 @@
+@font-face {
+  font-family: 'Press Start 2P';
+  src: url('/fonts/press-start-2p.woff2') format('woff2');
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  font:
+    16px/1.4 ui-monospace,
+    monospace;
+  color: #f8f8f2;
+  background: #101019;
+  accent-color: #bd93f9;
+}
+
+main {
+  max-width: 1100px;
+  margin: 3rem auto;
+  padding-inline: 1rem;
+}
+
+header,
+section,
+label:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+header,
+section {
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+
+header {
+  justify-content: space-between;
+}
+
+h1 {
+  font:
+    clamp(14px, 3vw, 22px)/1.5 'Press Start 2P',
+    monospace;
+  margin: 0;
+}
+
+span,
+output {
+  color: #50fa7b;
+}
+
+a {
+  color: #8be9fd;
+}
+
+section {
+  padding: 1rem;
+  background: #282a36;
+  border-bottom: 3px solid #6272a4;
+  column-gap: 2rem;
+}
+
+select {
+  background: #151520;
+  border: 2px solid #6272a4;
+  color: #ff79c6;
+  padding: 0.45rem;
+  font: inherit;
+}
+
+input[type='checkbox'] {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+}
+
+#sheet {
+  --zoom: 5;
+  --size: calc(48px * var(--zoom));
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--size)), 1fr));
+  gap: 1rem;
+}
+
+#sheet:has(figure:nth-child(6):last-child) {
+  max-width: calc(3 * var(--size) + 2rem);
+}
+
+figure {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  background: #20212f;
+  box-shadow: inset 0 0 0 1px #44475a;
+}
+
+canvas {
+  display: block;
+  margin: auto;
+  width: min(100%, var(--size));
+  image-rendering: pixelated;
+  background: repeating-conic-gradient(#282a36 0 25%, transparent 0 50%) 0 0 /
+    calc(100% / 6) calc(100% / 6);
+}
+
+:root:has(#grid:checked) figure::before {
+  content: '';
+  display: block;
+  width: min(100%, var(--size));
+  margin-inline: auto;
+  aspect-ratio: 1;
+  background:
+    linear-gradient(#8be9fd33 1px, transparent 1px),
+    linear-gradient(90deg, #8be9fd33 1px, transparent 1px);
+  background-size: calc(100% / 48) calc(100% / 48);
+  pointer-events: none;
+}
+
+canvas,
+figure::before {
+  grid-area: 1 / 1;
+}
+
+figure::before {
+  z-index: 1;
+}
+
+figcaption {
+  padding: 0.5rem;
+  text-align: center;
+  font-size: 0.875rem;
+  background: #34334b;
+  color: #e2d3ff;
+}

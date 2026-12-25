@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sprite viewer · e18e</title>
+    <link rel="stylesheet" href="./src/sprite.css" />
+    <script type="module" src="./src/sprite.ts"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1><span>e18e</span> Sprite viewer</h1>
+        <a href="./">Play game →</a>
+      </header>
+      <section aria-label="Preview controls">
+        <label>Sprite <select id="sprite"></select></label>
+        <label>Zoom <input id="zoom" type="range" min="3" max="10" value="5" />
+          <output for="zoom">5×</output>
+        </label>
+        <label><input id="grid" type="checkbox" /> Pixel grid</label>
+        <label hidden><input id="equipped" type="checkbox" checked /> Show player</label>
+      </section>
+      <div id="sheet" aria-label="Sprite views"></div>
+    </main>
+  </body>
+</html>
