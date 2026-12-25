@@ -1,3 +1,4 @@
+import { buyE18e, e18ePrice } from './e18e.ts';
 import {
   catalogue,
   equip,
@@ -7,6 +8,7 @@ import {
   type Loadout,
 } from './loadout.ts';
 
+const special = document.querySelector<HTMLButtonElement>('#special button')!;
 const offers = document.querySelector('#offers')!;
 const budget = document.querySelector('#budget')!;
 const slots = document.querySelectorAll<HTMLSelectElement>('#loadout select');
@@ -90,6 +92,13 @@ export function openShop(loadout: Loadout, saved: number) {
       { signal: events.signal },
     );
   }
+  special.addEventListener(
+    'click',
+    () => {
+      if (buyE18e(loadout, saved)) refresh();
+    },
+    { signal: events.signal },
+  );
   offers.replaceChildren();
   if (!loadout.offers.length) offers.textContent = 'All weapons acquired.';
   for (const gun of loadout.offers) {
@@ -104,6 +113,12 @@ export function openShop(loadout: Loadout, saved: number) {
   }
   function refresh() {
     const available = saved - loadout.spent;
+    special.disabled = loadout.e18e || available < e18ePrice;
+    special.textContent = loadout.e18e ? 'Ready' : `${e18ePrice} KB`;
+    special.setAttribute(
+      'aria-label',
+      loadout.e18e ? 'e18e ready' : `Buy e18e for ${e18ePrice} KB`,
+    );
     budget.textContent = `${available} KB`;
     const buttons = offers.querySelectorAll('button');
     for (const [i, gun] of loadout.offers.entries()) {

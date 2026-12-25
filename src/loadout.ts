@@ -194,6 +194,7 @@ export function createLoadout() {
     slots: [catalogue[0]],
     active: 0,
     spent: 0,
+    e18e: false,
     offers: [] as Gun[],
   };
 }

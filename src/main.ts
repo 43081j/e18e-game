@@ -1,3 +1,4 @@
+import { drawCleanup, useE18e, type Cleanup } from './e18e.ts';
 import { createLoadout, pnpmVersions } from './loadout.ts';
 import { openShop } from './shop.ts';
 import { drawEnemy, moveEnemy, findContact } from './enemy.ts';
@@ -99,9 +100,13 @@ function showHealth() {
 }
 showHealth();
 
+const cleanupLabel = document.querySelector<HTMLOutputElement>('#cleanup')!;
+let cleanup: Cleanup | undefined;
+let cleanupPressed = false;
 let firePressed = false;
 const keys = new Set<string>();
 const controls = new Set([
+  'KeyE',
   'KeyQ',
   'Digit1',
   'Digit2',
@@ -130,7 +135,8 @@ window.addEventListener('keydown', (event) => {
     return;
   event.preventDefault();
   if (event.repeat) return;
-  if (event.code === 'KeyQ') switchGun(1 - loadout.active);
+  if (event.code === 'KeyE') cleanupPressed = true;
+  else if (event.code === 'KeyQ') switchGun(1 - loadout.active);
   else if (event.code === 'Digit1') switchGun(0);
   else if (event.code === 'Digit2') switchGun(1);
   else {
@@ -141,6 +147,7 @@ window.addEventListener('keydown', (event) => {
 window.addEventListener('keyup', (event) => keys.delete(event.code));
 window.addEventListener('blur', () => {
   keys.clear();
+  cleanupPressed = false;
   firePressed = false;
 });
 
@@ -149,6 +156,7 @@ let timeUntilRewards = rewardsDelay;
 let previous: number | undefined;
 rewardsDialog.addEventListener('cancel', (event) => event.preventDefault());
 rewardsDialog.addEventListener('close', () => {
+  cleanupLabel.hidden = !loadout.e18e;
   switchGun(loadout.active);
   nextWave(wave, player);
   timeUntilRewards = rewardsDelay;
@@ -168,6 +176,8 @@ gameOver.addEventListener('close', () => {
   showWave();
   weapon = createWeapon();
   loadout = createLoadout();
+  cleanup = undefined;
+  cleanupLabel.hidden = true;
   switchGun(0);
   showHealth();
   previous = undefined;
@@ -187,12 +197,24 @@ const frame: FrameRequestCallback = (time) => {
   else rewards.elapsed += seconds;
   const { enemies } = wave;
   for (const enemy of enemies) moveEnemy(enemy, player, seconds, routes);
+  const living = enemies.length;
+  if (cleanup) {
+    cleanup.remaining -= seconds;
+    if (cleanup.remaining <= 0) cleanup = undefined;
+  }
+  if (cleanupPressed) {
+    cleanupPressed = false;
+    const effect = useE18e(loadout, enemies, player);
+    if (effect) {
+      cleanup = effect;
+      cleanupLabel.hidden = true;
+    }
+  }
   const firing = !wave.cleared && (firePressed || keys.has('Space'));
   const target =
     firing || weapon.charging
       ? selectTarget(player, enemies, walls, weapon.gun.preferLowHealth)
       : undefined;
-  const living = enemies.length;
   const previousGun = weapon.activeGun;
   updateWeapon(weapon, player, firing, seconds, target, enemies, walls);
   if (previousGun !== weapon.activeGun) showGun();
@@ -222,6 +244,7 @@ const frame: FrameRequestCallback = (time) => {
   drawLights(context, time);
   for (const enemy of enemies) drawEnemy(context, enemy);
   drawShots(context, weapon);
+  if (cleanup) drawCleanup(context, player, cleanup);
   drawPlayer(context, player, weapon.gun);
   showHeat();
   if (player.health === 0) {

@@ -196,11 +196,13 @@ button:enabled:hover {
   background: #1c1d29;
   border-left: 3px solid #6272a4;
 }
+#special button,
 #offers button {
   font-size: 0.9em;
   min-width: 0;
   padding: 0.45em;
 }
+#special button:disabled,
 #offers button:disabled {
   background: #383a4b;
   color: #b7b9d0;
@@ -305,10 +307,45 @@ meter::-moz-meter-bar {
     margin-left: 1.6em;
   }
 }
-#rewards form button {
+#cleanup {
+  top: 0;
+  bottom: auto;
+  right: calc(16 * var(--pixel));
+  color: #50fa7b;
+}
+
+#rewards form {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 1em;
+}
+#special {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6em;
+  padding: 0.4em 0.6em;
+  background: #1c1d29;
+  border-left: 3px solid #50fa7b;
+  color: #50fa7b;
+}
+#special strong {
+  margin-right: 0.5em;
+}
+#special button {
+  flex: 0 0 5em;
+  background: #50fa7b;
+}
+#special button:enabled:hover {
+  background: #bd93f9;
+}
+#rewards form > button {
   width: 100%;
 }
 @media (width < 660px) {
+  #rewards form {
+    grid-template-columns: 1fr;
+  }
   #rewards {
     padding: 0.8em;
   }

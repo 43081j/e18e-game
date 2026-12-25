@@ -12,12 +12,13 @@
       <canvas
         width="384"
         height="224"
-        aria-label="Server room. Move with WASD or the arrow keys. Hold Space to fire. Switch weapons with Q or 1 and 2."
+        aria-label="Server room. Move with WASD or the arrow keys. Hold Space to fire. Switch weapons with Q or 1 and 2. Press E to use e18e."
       ></canvas>
       <div id="health" role="meter" aria-label="Health" aria-valuemin="0"></div>
       <div id="heat" role="meter" aria-label="Laser heat" aria-valuemin="0" aria-valuemax="100" hidden>
         <span>Build failed</span>
       </div>
+      <output id="cleanup" hidden>[E] e18e</output>
       <output id="equipped"></output>
       <output id="balance" aria-label="KB saved"></output>
       <output id="wave"></output>
@@ -67,6 +68,10 @@
         <div id="stats"></div>
       </section>
       <form method="dialog">
+        <div id="special">
+          <span><strong>e18e</strong> <small>E · Clear all active enemies once</small></span>
+          <button type="button"></button>
+        </div>
         <button autofocus>Next wave</button>
       </form>
     </dialog>
