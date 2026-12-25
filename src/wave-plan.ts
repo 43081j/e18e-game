@@ -7,7 +7,16 @@ const groups: readonly { kind: Group; cost: number }[] = [
   { kind: 'ai-slop', cost: 4 },
 ];
 
-export type Spawn = Group | 'node_modules' | 'slop-pair' | 'grown-slop';
+export type Spawn =
+  | Group
+  | 'node_modules'
+  | 'node'
+  | 'slop-pair'
+  | 'grown-slop';
+
+export function isBoss(kind: Spawn): kind is 'node_modules' | 'node' {
+  return kind === 'node_modules' || kind === 'node';
+}
 
 const introductions: readonly Spawn[][] = [
   ['dependency', 'dependency', 'dependency'],
@@ -24,6 +33,7 @@ const firstGrownWave = 9;
 const grownChance = 0.2;
 
 export function planWave(number: number): readonly Spawn[] {
+  if (number === 10) return ['node'];
   const intro = introductions[number - 1];
   if (intro) return intro;
 

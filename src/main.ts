@@ -1,4 +1,6 @@
-import { updateBoss, drawShockwave } from './boss.ts';
+import { drawDust } from './sprites/node-js.ts';
+import { drawShockwave } from './sprites/node-modules.ts';
+import { updateBoss } from './bosses/boss.ts';
 import { drawPickup, updatePickup } from './pickup.ts';
 import { drawContributor, updateContributor } from './contributor.ts';
 import { fireSlop } from './ai-slop.ts';
@@ -257,7 +259,9 @@ const drawFrame = (time: number) => {
   }
   context.drawImage(room, 0, 0);
   drawLights(context, time);
-  if (leader?.boss) drawShockwave(context, leader, leader.boss);
+  if (leader?.boss?.name === 'node_modules')
+    drawShockwave(context, leader, leader.boss);
+  if (leader?.boss?.name === 'Node.js') drawDust(context, leader, leader.boss);
   drawHearts(context, hearts);
   drawDashTrail(context, player);
   drawLinks(context, enemies);
@@ -328,6 +332,9 @@ const frame: FrameRequestCallback = (time) => {
   updateWeapon(weapon, player, firing, seconds, target, enemies, walls);
   if (previousGun !== weapon.activeGun) showGun();
   updateContributor(wave, player, seconds, weapon.kills);
+  const hazard = leader?.boss
+    ? updateBoss(leader, leader.boss, wave, player, seconds, cleaned)
+    : undefined;
   updatePickup(wave, player, seconds);
   if (weapon.kills.length) rewardKills(weapon.kills);
   firePressed = false;
@@ -336,12 +343,8 @@ const frame: FrameRequestCallback = (time) => {
   for (const enemy of enemies) {
     if (enemy.slop) fireSlop(enemy, enemy.slop, player, wave.shots, seconds);
   }
-  const shock =
-    leader?.boss && leader.health > 0
-      ? updateBoss(leader, leader.boss, enemies, player, seconds, cleaned)
-      : undefined;
   const beforeDamage = player.health;
-  updateHealth(player, hit ?? shock ?? findContact(enemies, player), seconds);
+  updateHealth(player, hit ?? hazard ?? findContact(enemies, player), seconds);
   if (beforeDamage !== player.health) rewards.clean = false;
   if (timeUntilRewards <= 0 && !wave.contributor) collectHearts(hearts, player);
   if (initialHealth !== player.health) showHealth();

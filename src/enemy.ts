@@ -1,4 +1,10 @@
-import { createFolderBoss, folderHealth, folderRadius } from './boss-state.ts';
+import {
+  createFolderBoss,
+  folderHealth,
+  folderRadius,
+} from './bosses/node-modules.ts';
+import { createNodeBoss, nodeHealth } from './bosses/node-js.ts';
+import { drawNode, drawPolyfill } from './sprites/node-js.ts';
 import { drawFolder } from './sprites/node-modules.ts';
 import { createSlop, growSlop, drawSlop, stages } from './ai-slop.ts';
 import { followLink, type Link } from './dependency-chain.ts';
@@ -15,6 +21,8 @@ import * as microdependency from './sprites/microdependency.ts';
 export const bundleRadius = 11;
 export const bundleHealth = 8;
 const types = {
+  node: { health: nodeHealth, speed: 19, radius: 21, sprites: undefined },
+  polyfill: { health: 2, speed: 0, radius: 7, sprites: undefined },
   node_modules: {
     health: folderHealth,
     speed: 15,
@@ -56,7 +64,12 @@ export function createEnemy(
     y,
     stride: 0,
     kind,
-    boss: kind === 'node_modules' ? createFolderBoss() : undefined,
+    boss:
+      kind === 'node_modules'
+        ? createFolderBoss()
+        : kind === 'node'
+          ? createNodeBoss()
+          : undefined,
     slop: kind === 'ai-slop' ? createSlop() : undefined,
     opened: false,
     link: undefined as Link | undefined,
@@ -96,7 +109,11 @@ export function moveEnemy(
   routes?: Routes,
 ) {
   enemy.flash = Math.max(0, enemy.flash - seconds);
-  if (enemy.boss?.windingUp) return;
+  if (enemy.kind === 'polyfill' || enemy.boss?.windingUp) return;
+  if (enemy.boss?.name === 'Node.js') {
+    // A few short steps, then a pause for breath.
+    if (enemy.boss.age % 3.2 > 2.4 || enemy.boss.age % 0.48 > 0.32) return;
+  }
   if (enemy.link) {
     followLink(enemy, enemy.link);
     return;
@@ -163,7 +180,9 @@ export function drawEnemy(ctx: CanvasRenderingContext2D, enemy: Enemy) {
   const y = Math.round(enemy.y);
   const sprites = types[enemy.kind].sprites;
   if (!sprites) {
-    if (enemy.boss) drawFolder(ctx, enemy, enemy.boss);
+    if (enemy.boss?.name === 'node_modules') drawFolder(ctx, enemy, enemy.boss);
+    if (enemy.boss?.name === 'Node.js') drawNode(ctx, enemy, enemy.boss);
+    if (enemy.kind === 'polyfill') drawPolyfill(ctx, enemy);
     if (enemy.slop) drawSlop(ctx, enemy, enemy.slop);
     return;
   }

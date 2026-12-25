@@ -151,12 +151,31 @@ for (const gun of catalogue) weapon(gun.name, () => showDirections(gun));
 const enemy = group('Enemies');
 enemy('node_modules', () => {
   const folder = createEnemy(36, 36, 'node_modules');
+  if (folder.boss?.name !== 'node_modules') return;
   for (let stage = 0; stage < 4; stage++) {
-    folder.boss!.stage = stage;
+    folder.boss.stage = stage;
     drawEnemy(tile('Stage ' + (stage + 1), 72), folder);
     folder.radius -= 3;
   }
 });
+enemy('Node.js', () => {
+  const node = createEnemy(36, 36, 'node');
+  const boss = node.boss;
+  if (boss?.name !== 'Node.js') return;
+  drawEnemy(tile('Walk', 72), node);
+  boss.remaining = 0.4;
+  drawEnemy(tile('Slam', 72), node);
+  boss.attack = 1;
+  drawEnemy(tile('Cough', 72), node);
+  boss.attack = 3;
+  drawEnemy(tile('Repair', 72), node);
+  boss.remaining = 1;
+  boss.angry = true;
+  drawEnemy(tile('Angry', 72), node);
+});
+enemy('Polyfill', () =>
+  drawEnemy(tile('Polyfill'), createEnemy(center, center, 'polyfill')),
+);
 enemy('Dependency', () => showEnemy('dependency'));
 enemy('Microdependency', () => showEnemy('microdependency'));
 enemy('Dependency Chain', () => showEnemy('chain'));

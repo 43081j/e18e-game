@@ -1,10 +1,15 @@
 import { expect, test } from 'vitest';
 import { updateBoss } from './boss.ts';
-import { useE18e } from './e18e.ts';
-import { damageEnemy, moveEnemy, type Enemy } from './enemy.ts';
-import { createLoadout } from './loadout.ts';
-import { createPlayer, movePlayer, startDash, updateHealth } from './player.ts';
-import { createWave, nextWave, updateWave } from './waves.ts';
+import { useE18e } from '../e18e.ts';
+import { damageEnemy, moveEnemy, type Enemy } from '../enemy.ts';
+import { createLoadout } from '../loadout.ts';
+import {
+  createPlayer,
+  movePlayer,
+  startDash,
+  updateHealth,
+} from '../player.ts';
+import { createWave, nextWave, updateWave } from '../waves.ts';
 
 function encounter() {
   const player = createPlayer();
@@ -14,10 +19,11 @@ function encounter() {
   nextWave(wave, player);
   updateWave(wave, player, 0);
   const folder = wave.leader!;
-  const boss = folder.boss!;
-  function tick(seconds: number, cleaned = false) {
-    return updateBoss(folder, boss, wave.enemies, player, seconds, cleaned);
-  }
+  const boss = folder.boss;
+  if (boss?.name !== 'node_modules') throw new Error('Expected node_modules');
+  const tick = (seconds: number, cleaned = false) => {
+    return updateBoss(folder, boss, wave, player, seconds, cleaned);
+  };
   return { player, wave, folder, boss, tick };
 }
 

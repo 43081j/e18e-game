@@ -1,6 +1,6 @@
 import { rollContributorPickup, type Contributor } from './contributor.ts';
 import { growSlop, growthInterval } from './ai-slop.ts';
-import { planWave, activeLimit, type Spawn } from './wave-plan.ts';
+import { planWave, isBoss, activeLimit, type Spawn } from './wave-plan.ts';
 import type { EnemyShot } from './enemy-shots.ts';
 import type { Heart } from './hearts.ts';
 import { createRoutes, nextLayout } from './walls.ts';
@@ -47,6 +47,9 @@ export function createWave() {
     },
     entrance: 0,
     enemies: [] as Enemy[],
+    spawnEnemy(x: number, y: number, kind: Enemy['kind']) {
+      this.enemies.push(createEnemy(x, y, kind));
+    },
     hearts: [] as Heart[],
     shots: [] as EnemyShot[],
   };
@@ -88,9 +91,9 @@ function groupSize(group: Spawn) {
 }
 
 function spawn(wave: Wave, player: Player, group: Spawn) {
-  if (group === 'node_modules') {
+  if (isBoss(group)) {
     const x = player.x < middle ? floor.right - 60 : floor.left + 60;
-    wave.enemies.push(createEnemy(x, (top + bottom) / 2, group));
+    wave.spawnEnemy(x, (top + bottom) / 2, group);
     return true;
   }
   if (group === 'slop-pair') {
@@ -120,7 +123,7 @@ function spawn(wave: Wave, player: Player, group: Spawn) {
       growSlop(enemy, enemy.slop!, growthInterval, wave.routes.walls);
       wave.enemies.push(enemy);
     } else {
-      wave.enemies.push(createEnemy(x, y, group));
+      wave.spawnEnemy(x, y, group);
     }
     return true;
   }
@@ -132,9 +135,7 @@ export function nextWave(wave: Wave, player: Player) {
   wave.number++;
   wave.plan = planWave(wave.number);
   wave.routes = createRoutes(
-    wave.plan[0] === 'node_modules'
-      ? []
-      : nextLayout(wave.routes.walls, player),
+    isBoss(wave.plan[0]) ? [] : nextLayout(wave.routes.walls, player),
   );
   wave.pending = wave.plan.length;
   wave.pickup = rollContributorPickup(wave.number);

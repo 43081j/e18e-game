@@ -1,13 +1,45 @@
-import { createEnemy, type Enemy } from './enemy.ts';
-import { playerRadius, type Player } from './player.ts';
-import { floor } from './room.ts';
-import { colors } from './sprites/palette.ts';
-import {
-  windup,
-  installInterval,
-  slamInterval,
-  type Boss,
-} from './boss-state.ts';
+import type { Enemy } from '../enemy.ts';
+import { playerRadius, type Player } from '../player.ts';
+import { floor } from '../room.ts';
+import type { Wave } from '../waves.ts';
+import type { BaseBoss } from './boss.ts';
+
+export const folderHealth = 50;
+export const folderRadius = 26;
+export const windup = 0.85;
+const slamInterval = 4.8;
+const installInterval = 3.8;
+
+interface Shockwave {
+  x: number;
+  y: number;
+  radius: number;
+  crossed: boolean;
+}
+
+export interface FolderBoss extends BaseBoss {
+  name: 'node_modules';
+  stage: number;
+  slam: number;
+  install: number;
+  installs: number;
+  ring?: Shockwave;
+}
+
+export function createFolderBoss(): FolderBoss {
+  return {
+    name: 'node_modules',
+    maxHealth: folderHealth,
+    intro: 1.3,
+    stage: 0,
+    slam: 3,
+    install: installInterval,
+    installs: 0,
+    get windingUp() {
+      return this.slam <= windup;
+    },
+  };
+}
 
 const maxSummons = 4;
 const ringSpeed = 112;
@@ -15,11 +47,11 @@ const ringWidth = 3;
 // Eject packages on the far side first so they cannot land on the player.
 function shed(
   folder: Enemy,
-  enemies: Enemy[],
+  wave: Wave,
   player: Player,
   kind: 'dependency' | 'microdependency',
 ) {
-  if (enemies.length > maxSummons) return false;
+  if (wave.enemies.length > maxSummons) return false;
   const away = Math.atan2(folder.y - player.y, folder.x - player.x);
   const distance = folder.radius + 14;
   for (const turn of [0, 1, -1, 2, -2, 3, -3, 4]) {
@@ -34,22 +66,23 @@ function shed(
     )
       continue;
     if (Math.hypot(x - player.x, y - player.y) < 34) continue;
-    if (enemies.some((enemy) => Math.hypot(x - enemy.x, y - enemy.y) < 16))
+    if (wave.enemies.some((enemy) => Math.hypot(x - enemy.x, y - enemy.y) < 16))
       continue;
-    enemies.push(createEnemy(x, y, kind));
+    wave.spawnEnemy(x, y, kind);
     return true;
   }
   return false;
 }
 
-export function updateBoss(
+export function updateFolder(
   folder: Enemy,
-  boss: Boss,
-  enemies: Enemy[],
+  boss: FolderBoss,
+  wave: Wave,
   player: Player,
   seconds: number,
-  cleaned = false,
+  cleaned: boolean,
 ) {
+  if (!folder.health) return undefined;
   // Each quarter lost permanently strips one layer, even after an install.
   while (
     boss.stage < 3 &&
@@ -57,13 +90,13 @@ export function updateBoss(
   ) {
     boss.stage++;
     folder.radius -= 3;
-    if (!cleaned) shed(folder, enemies, player, 'microdependency');
+    if (!cleaned) shed(folder, wave, player, 'microdependency');
   }
   if (cleaned) boss.install = installInterval;
   boss.install -= seconds;
   if (boss.install <= 0 && !boss.windingUp) {
     boss.install = installInterval;
-    if (shed(folder, enemies, player, 'dependency')) {
+    if (shed(folder, wave, player, 'dependency')) {
       boss.installs++;
       if (boss.installs % 2 === 0)
         folder.health = Math.min(boss.maxHealth, folder.health + 2);
@@ -99,38 +132,4 @@ export function updateBoss(
     return ring;
   }
   return undefined;
-}
-
-export function drawShockwave(
-  ctx: CanvasRenderingContext2D,
-  folder: Enemy,
-  boss: Boss,
-) {
-  const ring = boss.ring;
-  if (!ring && !boss.windingUp) return;
-  const { x, y } = ring ?? folder;
-  const radius = ring
-    ? ring.radius
-    : folder.radius + 5 + Math.round((12 * boss.slam) / windup);
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(
-    floor.left,
-    floor.top,
-    floor.right - floor.left,
-    floor.bottom - floor.top,
-  );
-  ctx.clip();
-  const step = (ring ? 2 : 6) / radius;
-  for (let angle = 0; angle < 2 * Math.PI; angle += step) {
-    const px = Math.round(x + Math.cos(angle) * radius);
-    const py = Math.round(y + Math.sin(angle) * radius);
-    ctx.fillStyle = colors.j;
-    ctx.fillRect(px - 2, py - 2, 5, 5);
-    ctx.fillStyle = ring ? colors.m : colors.i;
-    ctx.fillRect(px - 1, py - 1, 3, 3);
-    ctx.fillStyle = colors.k;
-    ctx.fillRect(px, py, 1, 1);
-  }
-  ctx.restore();
 }

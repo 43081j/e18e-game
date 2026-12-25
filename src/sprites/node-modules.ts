@@ -1,5 +1,6 @@
 import type { Enemy } from '../enemy.ts';
-import type { Boss } from '../boss-state.ts';
+import { windup, type FolderBoss } from '../bosses/node-modules.ts';
+import { floor } from '../room.ts';
 import { drawSprite } from './draw.ts';
 import { colors, damageFlash } from './palette.ts';
 import { shell } from './dependency.ts';
@@ -22,7 +23,7 @@ const face = [
 export function drawFolder(
   ctx: CanvasRenderingContext2D,
   enemy: Enemy,
-  boss: Boss,
+  boss: FolderBoss,
 ) {
   const r = enemy.radius;
   const step = Math.floor(enemy.stride / 4);
@@ -71,6 +72,40 @@ export function drawFolder(
   if (boss.windingUp) {
     box(-2, -r - 6, 4, 3, 'i');
     box(-2, -r - 14, 4, 7, 'k');
+  }
+  ctx.restore();
+}
+
+export function drawShockwave(
+  ctx: CanvasRenderingContext2D,
+  folder: Enemy,
+  boss: FolderBoss,
+) {
+  const ring = boss.ring;
+  if (!ring && !boss.windingUp) return;
+  const { x, y } = ring ?? folder;
+  const radius = ring
+    ? ring.radius
+    : folder.radius + 5 + Math.round((12 * boss.slam) / windup);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(
+    floor.left,
+    floor.top,
+    floor.right - floor.left,
+    floor.bottom - floor.top,
+  );
+  ctx.clip();
+  const step = (ring ? 2 : 6) / radius;
+  for (let angle = 0; angle < 2 * Math.PI; angle += step) {
+    const px = Math.round(x + Math.cos(angle) * radius);
+    const py = Math.round(y + Math.sin(angle) * radius);
+    ctx.fillStyle = colors.j;
+    ctx.fillRect(px - 2, py - 2, 5, 5);
+    ctx.fillStyle = ring ? colors.m : colors.i;
+    ctx.fillRect(px - 1, py - 1, 3, 3);
+    ctx.fillStyle = colors.k;
+    ctx.fillRect(px, py, 1, 1);
   }
   ctx.restore();
 }

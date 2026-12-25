@@ -25,7 +25,8 @@ export function useE18e(loadout: Loadout, enemies: Enemy[], player: Player) {
       ? Math.ceil(enemy.boss.maxHealth * 0.4)
       : enemy.health;
     damageEnemy(enemies, i, { damage }, packages);
-    if (enemy.boss) enemy.boss.ring = undefined;
+    if (enemy.boss?.name === 'node_modules') enemy.boss.ring = undefined;
+    if (enemy.boss?.name === 'Node.js') enemy.boss.dust = undefined;
   }
   // Pick the roomier side once so movement cannot flip the logo mid-effect.
   return {
