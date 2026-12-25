@@ -9,6 +9,10 @@ const spawnInterval = 0.8;
 const minimumDistance = 80;
 const swarmInterval = 5;
 const firstBundleWave = 4;
+const firstChainWave = 5;
+const chainLength = 5;
+const linkSpacing = 18;
+const chainSpan = (chainLength - 1) * linkSpacing;
 const swarmSpacing = 16;
 const left = floor.left + 24;
 const right = floor.right - 24;
@@ -41,15 +45,32 @@ export function createWave() {
 
 type Wave = ReturnType<typeof createWave>;
 
+function spawnChain(enemies: Enemy[], x: number, y: number) {
+  const direction = x === left ? 1 : -1;
+  let ahead: Enemy | undefined;
+  for (let i = chainLength - 1; i >= 0; i--) {
+    const segment = createEnemy(x + direction * i * linkSpacing, y, 'chain');
+    if (ahead) segment.link = { ahead, path: [ahead.x, ahead.y] };
+    enemies.push(segment);
+    ahead = segment;
+  }
+}
+
 function spawn(wave: Wave, player: Player) {
   // Count spawn groups, so wave three opens with the first swarm.
   const swarm = wave.pending % swarmInterval === 0;
-  const clearance = minimumDistance + (swarm ? swarmSpacing : 0);
+  const chain = wave.number >= firstChainWave && wave.pending === 7;
+  const clearance =
+    minimumDistance + (chain ? chainSpan : swarm ? swarmSpacing : 0);
   for (let i = 0; i < entrances.length; i++) {
     const { x, y } = entrances[wave.entrance];
     wave.entrance = (wave.entrance + 1) % entrances.length;
     if (Math.hypot(x - player.x, y - player.y) < clearance) continue;
-    if (swarm) {
+    if (chain) {
+      // The horizontal lanes along the top and bottom are clear of cover.
+      if (x === middle) continue;
+      spawnChain(wave.enemies, x, y);
+    } else if (swarm) {
       const lead = y === top ? swarmSpacing : -swarmSpacing;
       wave.enemies.push(
         createEnemy(x, y + lead, 'microdependency'),

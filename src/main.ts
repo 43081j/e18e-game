@@ -1,3 +1,4 @@
+import { drawLinks } from './dependency-chain.ts';
 import { drawCleanup, useE18e, type Cleanup } from './e18e.ts';
 import {
   collectHearts,
@@ -257,6 +258,7 @@ const frame: FrameRequestCallback = (time) => {
   context.drawImage(room, 0, 0);
   drawLights(context, time);
   drawHearts(context, hearts);
+  drawLinks(context, enemies);
   for (const enemy of enemies) drawEnemy(context, enemy);
   drawShots(context, weapon);
   if (cleanup) drawCleanup(context, player, cleanup);

@@ -230,6 +230,9 @@ function damage(enemies: Enemy[], index: number, gun: Gun, kills: Enemy[]) {
       : Math.max(0, enemy.health - gun.damage);
   enemy.flash = 0.08;
   if (enemy.health === 0) {
+    // Chains stay in head-to-tail order. The next segment now leads its own group.
+    const next = enemies[index + 1];
+    if (next?.link?.ahead === enemy) next.link = undefined;
     kills.push(enemy);
     enemies.splice(index, 1);
   }
