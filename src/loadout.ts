@@ -2,6 +2,7 @@ import { esbuild } from './sprites/esbuild.ts';
 import { knip } from './sprites/knip.ts';
 import { pistol } from './sprites/pistol.ts';
 import { rolldown } from './sprites/rolldown.ts';
+import { webpack } from './sprites/webpack.ts';
 import { colors } from './sprites/palette.ts';
 import type { WeaponSprites } from './sprites/weapon.ts';
 
@@ -22,7 +23,10 @@ interface GunStats {
 
 export type ProjectileGun = GunStats & {
   speed: number;
-  projectileStyle: 'standard' | 'tracer';
+  projectileStyle: 'standard' | 'tracer' | 'bundle';
+  chargeTime?: number;
+  blastRadius?: number;
+  radius?: number;
   scatter?: { pellets: number; spreadDegrees: number; recoil: number };
 };
 export type Gun = ProjectileGun | (GunStats & { speed: 'instant' });
@@ -96,15 +100,21 @@ export const catalogue: readonly Gun[] = [
     scatter: { pellets: 5, spreadDegrees: 40, recoil: 2 },
   },
   {
-    sprites: pistol,
-    name: 'Cannon',
-    price: 140,
-    size: 120,
+    sprites: webpack,
+    longBarrel: true,
+    name: 'Webpack',
+    effect: 'Explosive bundles',
+    description: '98% emitting.',
+    price: 250,
+    size: 150,
     damage: 3,
-    rate: 4,
-    speed: 180,
-    projectileStyle: 'standard',
-    color: colors['3'],
+    rate: 1,
+    speed: 120,
+    projectileStyle: 'bundle',
+    color: colors.o,
+    radius: 5,
+    blastRadius: 40,
+    chargeTime: 0.5,
   },
 ];
 

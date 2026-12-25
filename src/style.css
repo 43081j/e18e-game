@@ -134,6 +134,15 @@ button:enabled:hover {
   color: #f1fa8c;
 }
 
+#equipped::after {
+  content: '';
+  position: absolute;
+  inset: auto auto 0 0;
+  width: var(--charge, 0%);
+  height: calc(2 * var(--pixel));
+  background: #58adff;
+}
+
 #equipped {
   bottom: auto;
   top: 0;

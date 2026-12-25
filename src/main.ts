@@ -56,7 +56,7 @@ const showWave = () => {
 showWave();
 let weapon = createWeapon();
 let loadout = createLoadout();
-const equipped = document.querySelector('#equipped')!;
+const equipped = document.querySelector<HTMLOutputElement>('#equipped')!;
 const heat = document.querySelector<HTMLElement>('#heat')!;
 
 function showHeat() {
@@ -73,6 +73,10 @@ function showHeat() {
 
 function switchGun(slot: number) {
   if (!loadout.slots[slot]) return;
+  if (weapon.charging && slot !== loadout.active) {
+    weapon.charging = false;
+    weapon.cooldown = 0;
+  }
   loadout.active = slot;
   weapon.gun = loadout.slots[slot];
   equipped.textContent = `${slot + 1} · ${weapon.gun.name}`;
@@ -142,6 +146,7 @@ rewardsDialog.addEventListener('close', () => {
   showWave();
   weapon.shots.length = 0;
   weapon.cooldown = 0;
+  weapon.charging = false;
   previous = undefined;
   requestAnimationFrame(frame);
 });
@@ -172,11 +177,22 @@ const frame: FrameRequestCallback = (time) => {
   const { enemies } = wave;
   for (const enemy of enemies) moveEnemy(enemy, player, seconds, routes);
   const firing = firePressed || keys.has('Space');
-  const target = firing
-    ? selectTarget(player, enemies, walls, weapon.gun.preferLowHealth)
-    : undefined;
+  const target =
+    firing || weapon.charging
+      ? selectTarget(player, enemies, walls, weapon.gun.preferLowHealth)
+      : undefined;
   const living = enemies.length;
   updateWeapon(weapon, player, firing, seconds, target, enemies, walls);
+  if (
+    weapon.charging &&
+    weapon.gun.speed !== 'instant' &&
+    weapon.gun.chargeTime
+  ) {
+    const charge = 1 - weapon.cooldown / weapon.gun.chargeTime;
+    equipped.style.setProperty('--charge', `${Math.round(charge * 100)}%`);
+  } else if (equipped.style.length) {
+    equipped.style.removeProperty('--charge');
+  }
   if (living !== enemies.length) {
     recordKills(rewards, living - enemies.length);
     showBalance();

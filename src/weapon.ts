@@ -1,3 +1,6 @@
+import { blastDuration, drawBlast } from './blast.ts';
+import { drawSprite } from './sprites/draw.ts';
+import { bundle } from './sprites/webpack.ts';
 import { catalogue, type Gun, type ProjectileGun } from './loadout.ts';
 import { wallHit, noWalls, type Wall } from './walls.ts';
 import type { Enemy } from './enemy.ts';
@@ -24,6 +27,7 @@ interface Shot extends Ray {
   gun: ProjectileGun;
   active: boolean;
   fresh: boolean;
+  blast: number;
 }
 
 interface Beam extends Ray {
@@ -35,6 +39,7 @@ export function createWeapon() {
   return {
     gun: catalogue[0],
     cooldown: 0,
+    charging: false,
     shots: [] as Shot[],
     beam,
     heat: 0,
@@ -65,11 +70,12 @@ function updateHeat(weapon: Weapon, firing: boolean, seconds: number) {
 function acquireShot(shots: Shot[], spec: ProjectileGun) {
   // Reuse slots after a hit or wall impact.
   let i = 0;
-  while (i < shots.length && shots[i].active) i++;
+  while (i < shots.length && (shots[i].active || shots[i].blast > 0)) i++;
   const shot = (shots[i] ??= {
     gun: spec,
     active: false,
     fresh: false,
+    blast: 0,
     x: 0,
     y: 0,
     dx: 0,
@@ -105,15 +111,21 @@ function fire(
   gun: ProjectileGun,
   target: Target | undefined,
   walls: readonly Wall[],
+  enemies?: Enemy[],
 ) {
   const first = acquireShot(shots, gun);
   aim(first, player, gun, target);
   const { x, y, dx, dy } = first;
   const scatter = gun.scatter;
-  if (
-    wallHit(walls, player, x - player.x, y - player.y, shotRadius) !== Infinity
-  ) {
-    first.active = false;
+  const radius = gun.radius ?? shotRadius;
+  const blocked = Math.min(
+    wallHit(walls, player, x - player.x, y - player.y, radius),
+    floorExit(player.x, player.y, x - player.x, y - player.y, radius),
+  );
+  if (blocked !== Infinity) {
+    first.x = player.x + (x - player.x) * blocked;
+    first.y = player.y + (y - player.y) * blocked;
+    detonate(first, enemies, walls);
   } else if (scatter) {
     const angleStep =
       (scatter.spreadDegrees * Math.PI) / (180 * (scatter.pellets - 1));
@@ -153,7 +165,11 @@ function firstHit(shot: Shot, travel: number, enemies: Enemy[]) {
   let first = -1;
   let closest = Infinity;
   for (let i = 0; i < enemies.length; i++) {
-    const entry = hitDistance(shot, enemies[i], enemyRadius + shotRadius);
+    const entry = hitDistance(
+      shot,
+      enemies[i],
+      enemyRadius + (shot.gun.radius ?? shotRadius),
+    );
     if (entry <= travel && entry < closest) {
       closest = entry;
       first = i;
@@ -172,17 +188,59 @@ function damage(enemies: Enemy[], index: number, gun: Gun) {
   if (enemy.health === 0) enemies.splice(index, 1);
 }
 
+function detonate(
+  shot: Shot,
+  enemies: Enemy[] | undefined,
+  walls: readonly Wall[],
+) {
+  shot.active = false;
+  const radius = shot.gun.blastRadius;
+  if (!radius) return;
+  shot.blast = blastDuration;
+  if (!enemies) return;
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const dx = enemies[i].x - shot.x;
+    const dy = enemies[i].y - shot.y;
+    if (
+      dx * dx + dy * dy <= radius * radius &&
+      wallHit(walls, shot, dx, dy, 0) === Infinity
+    )
+      damage(enemies, i, shot.gun);
+  }
+}
+
+function floorExit(
+  x: number,
+  y: number,
+  dx: number,
+  dy: number,
+  padding: number,
+) {
+  const distance = boundaryDistance(x, y, dx, dy, padding);
+  return distance < 1 ? distance : Infinity;
+}
+
+function boundaryDistance(
+  x: number,
+  y: number,
+  dx: number,
+  dy: number,
+  padding: number,
+) {
+  const horizontal = dx
+    ? ((dx > 0 ? floor.right - padding : floor.left + padding) - x) / dx
+    : Infinity;
+  const vertical = dy
+    ? ((dy > 0 ? floor.bottom - padding : floor.top + padding) - y) / dy
+    : Infinity;
+  return Math.max(0, Math.min(horizontal, vertical));
+}
+
 function beamLength(beam: Beam, walls: readonly Wall[]) {
   const { x, y, dx, dy } = beam;
   if (x < floor.left || x >= floor.right || y < floor.top || y >= floor.bottom)
     return 0;
-  const horizontal = dx
-    ? ((dx > 0 ? floor.right : floor.left) - x) / dx
-    : Infinity;
-  const vertical = dy
-    ? ((dy > 0 ? floor.bottom : floor.top) - y) / dy
-    : Infinity;
-  const length = Math.min(horizontal, vertical);
+  const length = boundaryDistance(x, y, dx, dy, 0);
   return (
     length * Math.min(1, wallHit(walls, beam, dx * length, dy * length, 0))
   );
@@ -202,7 +260,22 @@ export function updateWeapon(
   if (laser && weapon.overheated) firing = false;
 
   const interval = 1 / weapon.gun.rate;
-  if (weapon.cooldown > 0) weapon.cooldown -= seconds;
+  const chargeTime =
+    weapon.gun.speed === 'instant' ? 0 : (weapon.gun.chargeTime ?? 0);
+  if (!chargeTime) weapon.charging = false;
+  // The charge occupies the final part of the firing interval. A tap
+  // commits to one launch, even if Space is released while it charges.
+  if (weapon.cooldown > 0 || (chargeTime && firing)) weapon.cooldown -= seconds;
+  if (
+    chargeTime &&
+    firing &&
+    !weapon.charging &&
+    weapon.cooldown <= timingTolerance
+  ) {
+    weapon.charging = true;
+    weapon.cooldown += chargeTime;
+  }
+  firing ||= weapon.charging;
   const beam = weapon.beam;
   beam.length = 0;
   const ready = weapon.cooldown <= timingTolerance;
@@ -222,45 +295,47 @@ export function updateWeapon(
       }
     }
   } else if (firing && ready && weapon.gun.speed !== 'instant') {
-    fire(weapon.shots, player, weapon.gun, target, walls);
+    fire(weapon.shots, player, weapon.gun, target, walls, enemies);
   }
   if (firing && ready) {
-    weapon.cooldown = interval + Math.min(0, weapon.cooldown);
+    weapon.charging = false;
+    weapon.cooldown = interval - chargeTime + Math.min(0, weapon.cooldown);
   } else if (!firing) {
     weapon.cooldown = Math.max(0, weapon.cooldown);
   }
 
   for (const shot of weapon.shots) {
-    if (!shot.active) continue;
-    const elapsed = shot.fresh ? interval - weapon.cooldown : seconds;
+    if (!shot.active) {
+      if (shot.blast > 0) shot.blast = Math.max(0, shot.blast - seconds);
+      continue;
+    }
+    const elapsed = shot.fresh
+      ? interval - chargeTime - weapon.cooldown
+      : seconds;
     shot.fresh = false;
     const travel = shot.gun.speed * elapsed;
+    const radius = shot.gun.radius ?? shotRadius;
+    const edge = boundaryDistance(shot.x, shot.y, shot.dx, shot.dy, radius);
     const impact = wallHit(
       walls,
       shot,
       shot.dx * travel,
       shot.dy * travel,
-      shotRadius,
+      radius,
     );
-    if (enemies) {
-      const index = firstHit(shot, travel * Math.min(1, impact), enemies);
-      if (index !== -1) {
-        shot.active = false;
+    const limit = Math.min(travel * Math.min(1, impact), edge);
+    const index = enemies ? firstHit(shot, limit, enemies) : -1;
+    const distance =
+      enemies && index !== -1
+        ? hitDistance(shot, enemies[index], enemyRadius + radius)
+        : limit;
+    shot.x += shot.dx * distance;
+    shot.y += shot.dy * distance;
+    if (index !== -1 || impact !== Infinity || edge <= travel) {
+      if (enemies && index !== -1 && !shot.gun.blastRadius)
         damage(enemies, index, shot.gun);
-        continue;
-      }
+      detonate(shot, enemies, walls);
     }
-    if (impact !== Infinity) {
-      shot.active = false;
-      continue;
-    }
-    shot.x += shot.dx * travel;
-    shot.y += shot.dy * travel;
-    shot.active =
-      shot.x >= floor.left + 2 &&
-      shot.x <= floor.right - 3 &&
-      shot.y >= floor.top + 2 &&
-      shot.y <= floor.bottom - 3;
   }
 }
 
@@ -299,9 +374,22 @@ function drawBeam(ctx: CanvasRenderingContext2D, beam: Beam, color: string) {
 export function drawShots(ctx: CanvasRenderingContext2D, weapon: Weapon) {
   if (weapon.beam.length > 0) drawBeam(ctx, weapon.beam, weapon.gun.color);
   for (const shot of weapon.shots) {
+    if (shot.blast > 0 && shot.gun.blastRadius) {
+      drawBlast(
+        ctx,
+        Math.round(shot.x),
+        Math.round(shot.y),
+        shot.gun.blastRadius,
+        shot.blast,
+      );
+    }
     if (!shot.active) continue;
     const x = Math.round(shot.x);
     const y = Math.round(shot.y);
+    if (shot.gun.projectileStyle === 'bundle') {
+      drawSprite(ctx, bundle, x - 5, y - 5);
+      continue;
+    }
     if (shot.gun.projectileStyle === 'tracer') {
       ctx.fillStyle = shot.gun.color;
       for (let i = 0; i < 10; i++)

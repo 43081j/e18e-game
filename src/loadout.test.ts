@@ -46,16 +46,17 @@ test('multiple purchases share a budget and previously owned guns can swap slots
 test('a shot keeps its damage and speed after switching weapons', () => {
   const player = createPlayer();
   const weapon = createWeapon();
-  const cannon = catalogue.find((gun) => gun.name === 'Cannon')!;
-  if (cannon.speed === 'instant') throw new Error('Expected a projectile');
-  weapon.gun = cannon;
-  expect(slowdown(cannon)).toBeGreaterThan(slowdown(catalogue[0]));
+  const launcher = catalogue.find((gun) => gun.name === 'Webpack')!;
+  if (launcher.speed === 'instant') throw new Error('Expected a projectile');
+  weapon.gun = launcher;
+  expect(slowdown(launcher)).toBeGreaterThan(slowdown(catalogue[0]));
   updateWeapon(weapon, player, true, 0);
+  for (let i = 0; i < 10; i++) updateWeapon(weapon, player, false, 0.05);
   const shot = weapon.shots[0];
   const start = shot.y;
   weapon.gun = catalogue[0];
   updateWeapon(weapon, player, true, 0.05);
-  expect(shot.y - start).toBeCloseTo(cannon.speed * 0.05);
+  expect(shot.y - start).toBeCloseTo(launcher.speed * 0.05);
   const enemies = [createEnemy(shot.x, shot.y + 12)];
   updateWeapon(weapon, player, true, 0.05, undefined, enemies);
   expect(enemies).toHaveLength(0);
