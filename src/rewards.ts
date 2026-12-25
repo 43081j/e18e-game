@@ -35,8 +35,8 @@ export function recordKills(rewards: Rewards, count: number) {
   }
 }
 
-export function clearWave(rewards: Rewards, waveNumber: number) {
-  const limit = firstClearTime + (waveNumber - 1) * extraTimePerEnemy;
+export function clearWave(rewards: Rewards) {
+  const limit = firstClearTime + (rewards.kills - 1) * extraTimePerEnemy;
   const fast = rewards.elapsed <= limit;
   const clean = rewards.clean ? cleanBonus : 0;
   const speed = fast ? fastBonus : 0;

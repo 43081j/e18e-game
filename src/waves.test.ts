@@ -7,9 +7,16 @@ test('clearing a wave gives a break and the next wave staggers its enemies', () 
   const player = createPlayer();
   updateWave(wave, player, 0);
   expect(wave.enemies).toHaveLength(1);
-  updateWave(wave, player, 5);
-  expect(wave.cleared).toBe(false);
   wave.enemies.pop();
+  updateWave(wave, player, 0.4);
+  expect(wave.enemies).toHaveLength(0);
+  expect(wave.cleared).toBe(false);
+  updateWave(wave, player, 0.4);
+  updateWave(wave, player, 0.8);
+  expect(wave.enemies).toHaveLength(2);
+  expect(wave.pending).toBe(0);
+  expect(wave.cleared).toBe(false);
+  wave.enemies.length = 0;
   updateWave(wave, player, 0);
   expect(wave.cleared).toBe(true);
   updateWave(wave, player, 60);
@@ -18,11 +25,9 @@ test('clearing a wave gives a break and the next wave staggers its enemies', () 
   updateWave(wave, player, 0);
   expect(wave.number).toBe(2);
   expect(wave.enemies).toHaveLength(1);
-  wave.enemies.pop();
-  updateWave(wave, player, 0.4);
-  expect(wave.cleared).toBe(false);
-  updateWave(wave, player, 0.4);
-  expect(wave.enemies).toHaveLength(1);
+  expect(wave.pending).toBe(3);
+  for (let i = 0; i < 3; i++) updateWave(wave, player, 0.8);
+  expect(wave.enemies).toHaveLength(4);
   expect(wave.pending).toBe(0);
 });
 

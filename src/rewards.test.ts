@@ -7,21 +7,22 @@ test('kill and clear rewards are guaranteed even on a slow, damaged wave', () =>
   rewards.clean = false;
   recordKills(rewards, 1);
   expect(rewards.balance).toBe(10);
-  clearWave(rewards, 1);
+  clearWave(rewards);
   expect(rewards.balance).toBe(30);
 });
 
 test('clean and fast bonuses are independent and the deadline scales', () => {
   const rewards = createRewards();
-  rewards.elapsed = 5;
-  clearWave(rewards, 1);
-  expect(rewards.balance).toBe(35);
-  rewards.elapsed = 6;
+  recordKills(rewards, 3);
+  rewards.elapsed = 8.1;
+  expect(clearWave(rewards)).toMatchObject({ clean: 15, fast: 0 });
+  recordKills(rewards, 4);
+  rewards.elapsed = 10;
   rewards.clean = false;
-  clearWave(rewards, 2);
-  expect(rewards.balance).toBe(65);
-  clearWave(rewards, 3);
-  expect(rewards.balance).toBe(110);
+  expect(clearWave(rewards)).toMatchObject({ clean: 0, fast: 10 });
+  recordKills(rewards, 3);
+  rewards.elapsed = 8;
+  expect(clearWave(rewards)).toMatchObject({ clean: 15, fast: 10 });
 });
 
 test('streaks include simultaneous kills, cap at double and expire', () => {
@@ -33,7 +34,7 @@ test('streaks include simultaneous kills, cap at double and expire', () => {
   rewards.elapsed = 4.1;
   recordKills(rewards, 1);
   expect(rewards.balance).toBe(75);
-  expect(clearWave(rewards, 5)).toEqual({
+  expect(clearWave(rewards)).toEqual({
     kills: 50,
     streak: 25,
     clear: 20,

@@ -3,6 +3,7 @@ import { createEnemy, type Enemy } from './enemy.ts';
 import type { Player } from './player.ts';
 import { floor } from './room.ts';
 
+const startingEnemies = 3;
 const spawnInterval = 0.8;
 const minimumDistance = 80;
 const left = floor.left + 24;
@@ -23,7 +24,7 @@ export function createWave() {
   return {
     number: 1,
     routes: createRoutes(),
-    pending: 1,
+    pending: startingEnemies,
     delay: 0,
     get cleared() {
       return this.pending === 0 && this.enemies.length === 0;
@@ -51,7 +52,7 @@ export function nextWave(wave: Wave, player: Player) {
   if (!wave.cleared) return;
   wave.routes = createRoutes(nextLayout(wave.routes.walls, player));
   wave.number++;
-  wave.pending = wave.number;
+  wave.pending = startingEnemies + wave.number - 1;
   wave.delay = 0;
 }
 

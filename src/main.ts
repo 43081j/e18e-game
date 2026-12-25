@@ -31,7 +31,7 @@ const balance = document.querySelector('#balance')!;
 const rewardsDialog = document.querySelector<HTMLDialogElement>('#rewards')!;
 
 function showRewards() {
-  const summary = clearWave(rewards, wave.number);
+  const summary = clearWave(rewards);
   showBalance();
   rewardsDialog.querySelector('h1')!.textContent = `Wave ${wave.number} clear`;
   for (const [key, amount] of Object.entries(summary)) {

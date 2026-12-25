@@ -45,7 +45,7 @@ export const catalogue: readonly Gun[] = [
     name: 'esbuild',
     effect: 'Piercing laser',
     description: 'No configuration necessary.',
-    price: 50,
+    price: 300,
     size: 5,
     damage: 1,
     rate: 6,
