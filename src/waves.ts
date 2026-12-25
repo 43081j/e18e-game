@@ -1,3 +1,4 @@
+import type { Heart } from './hearts.ts';
 import { createRoutes, nextLayout } from './walls.ts';
 import { createEnemy, type Enemy } from './enemy.ts';
 import type { Player } from './player.ts';
@@ -31,6 +32,7 @@ export function createWave() {
     },
     entrance: 0,
     enemies: [] as Enemy[],
+    hearts: [] as Heart[],
   };
 }
 

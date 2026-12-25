@@ -1,10 +1,17 @@
 import { drawCleanup, useE18e, type Cleanup } from './e18e.ts';
+import {
+  collectHearts,
+  drawHearts,
+  dropHearts,
+  updateHearts,
+} from './hearts.ts';
 import { createLoadout, pnpmVersions } from './loadout.ts';
 import { openShop } from './shop.ts';
-import { drawEnemy, moveEnemy, findContact } from './enemy.ts';
+import { drawEnemy, moveEnemy, findContact, type Enemy } from './enemy.ts';
 import {
   createPlayer,
   drawPlayer,
+  maxHealth,
   movePlayer,
   updateHealth,
 } from './player.ts';
@@ -42,6 +49,12 @@ function showRewards() {
   rewardsDialog.querySelector('#funds')!.textContent = `${rewards.balance} KB`;
   openShop(loadout, rewards.balance);
   rewardsDialog.showModal();
+}
+
+function rewardKills(defeated: readonly Enemy[]) {
+  recordKills(rewards, defeated.length);
+  dropHearts(wave.hearts, defeated, player);
+  showBalance();
 }
 
 function showBalance() {
@@ -93,8 +106,8 @@ function showGun() {
 }
 switchGun(0);
 
-health.setAttribute('aria-valuemax', String(player.health));
-for (let i = 0; i < player.health; i++) {
+health.setAttribute('aria-valuemax', String(maxHealth));
+for (let i = 0; i < maxHealth; i++) {
   health.append(document.createElement('span'));
 }
 
@@ -198,9 +211,10 @@ const frame: FrameRequestCallback = (time) => {
   // Keep animating after the last kill without affecting the time bonus.
   if (wave.cleared) timeUntilRewards -= seconds;
   else rewards.elapsed += seconds;
-  const { enemies } = wave;
+  const { enemies, hearts } = wave;
+  const initialHealth = player.health;
+  if (!wave.cleared) updateHearts(hearts, player, seconds);
   for (const enemy of enemies) moveEnemy(enemy, player, seconds, routes);
-  const living = enemies.length;
   if (cleanup) {
     cleanup.remaining -= seconds;
     if (cleanup.remaining <= 0) cleanup = undefined;
@@ -210,6 +224,7 @@ const frame: FrameRequestCallback = (time) => {
     const effect = useE18e(loadout, enemies, player);
     if (effect) {
       cleanup = effect;
+      rewardKills(effect.packages);
       cleanupLabel.hidden = true;
     }
   }
@@ -231,20 +246,17 @@ const frame: FrameRequestCallback = (time) => {
   } else if (equipped.style.length) {
     equipped.style.removeProperty('--charge');
   }
-  if (living !== enemies.length) {
-    recordKills(rewards, living - enemies.length);
-    showBalance();
-  }
+  if (weapon.kills.length) rewardKills(weapon.kills);
   firePressed = false;
-  const before = player.health;
+  const beforeContact = player.health;
   updateHealth(player, findContact(enemies, player), seconds);
-  if (before !== player.health) {
-    rewards.clean = false;
-    showHealth();
-  }
+  if (beforeContact !== player.health) rewards.clean = false;
+  if (timeUntilRewards <= 0) collectHearts(hearts, player);
+  if (initialHealth !== player.health) showHealth();
 
   context.drawImage(room, 0, 0);
   drawLights(context, time);
+  drawHearts(context, hearts);
   for (const enemy of enemies) drawEnemy(context, enemy);
   drawShots(context, weapon);
   if (cleanup) drawCleanup(context, player, cleanup);

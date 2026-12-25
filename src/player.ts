@@ -6,6 +6,7 @@ import { weaponPose } from './sprites/weapon.ts';
 import { catalogue } from './loadout.ts';
 import { back, front, profile } from './sprites/player.ts';
 
+export const maxHealth = 5;
 const immunityDuration = 1;
 const knockbackDistance = 8;
 const knockbackDuration = 0.12;
@@ -16,7 +17,7 @@ export function createPlayer() {
     y: (floor.top + floor.bottom) / 2,
     facing: { x: 0, y: 1 },
     stride: 0,
-    health: 5,
+    health: maxHealth,
     immunity: 0,
     knockback: { x: 0, y: 0, remaining: 0 },
   };

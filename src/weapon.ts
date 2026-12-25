@@ -58,6 +58,7 @@ export function createWeapon() {
     cooldown: 0,
     charging: false,
     shots: [] as Shot[],
+    kills: [] as Enemy[],
     beam,
     heat: 0,
     overheated: false,
@@ -151,13 +152,14 @@ function aim(shot: Ray, player: Player, spec: Gun, target?: Target) {
 }
 
 function fire(
-  shots: Shot[],
+  weapon: Weapon,
   player: Player,
   gun: ProjectileGun,
   target: Target | undefined,
   walls: readonly Wall[],
   enemies?: Enemy[],
 ) {
+  const { shots } = weapon;
   const first = acquireShot(shots, gun);
   aim(first, player, gun, target);
   const { x, y, dx, dy } = first;
@@ -170,7 +172,7 @@ function fire(
   if (blocked !== Infinity) {
     first.x = player.x + (x - player.x) * blocked;
     first.y = player.y + (y - player.y) * blocked;
-    detonate(first, enemies, walls);
+    detonate(first, enemies, walls, weapon.kills);
   } else if (scatter) {
     const angleStep =
       (scatter.spreadDegrees * Math.PI) / (180 * (scatter.pellets - 1));
@@ -219,14 +221,17 @@ function firstHit(shot: Shot, travel: number, enemies: Enemy[]) {
   return first;
 }
 
-function damage(enemies: Enemy[], index: number, gun: Gun) {
+function damage(enemies: Enemy[], index: number, gun: Gun, kills: Enemy[]) {
   const enemy = enemies[index];
   enemy.health =
     enemy.health <= (gun.executeAt ?? 0)
       ? 0
       : Math.max(0, enemy.health - gun.damage);
   enemy.flash = 0.08;
-  if (enemy.health === 0) enemies.splice(index, 1);
+  if (enemy.health === 0) {
+    kills.push(enemy);
+    enemies.splice(index, 1);
+  }
 }
 
 function chainHit(
@@ -234,13 +239,14 @@ function chainHit(
   enemies: Enemy[],
   index: number,
   walls: readonly Wall[],
+  kills: Enemy[],
 ) {
   const chain = shot.gun.chain;
   if (!chain) return;
   const links = (shot.links ??= []);
   while (index !== -1) {
     links.push(enemies[index]);
-    damage(enemies, index, shot.gun);
+    damage(enemies, index, shot.gun, kills);
     if (links.length >= chain.targets) break;
     index = nextLink(enemies, links, chain.range, walls);
   }
@@ -251,6 +257,7 @@ function detonate(
   shot: Shot,
   enemies: Enemy[] | undefined,
   walls: readonly Wall[],
+  kills: Enemy[],
 ) {
   shot.active = false;
   const radius = shot.gun.blastRadius;
@@ -264,7 +271,7 @@ function detonate(
       dx * dx + dy * dy <= radius * radius &&
       wallHit(walls, shot, dx, dy, 0) === Infinity
     )
-      damage(enemies, i, shot.gun);
+      damage(enemies, i, shot.gun, kills);
   }
 }
 
@@ -314,6 +321,7 @@ export function updateWeapon(
   enemies?: Enemy[],
   walls: readonly Wall[] = noWalls,
 ) {
+  weapon.kills.length = 0;
   updateVersion(weapon, firing, seconds);
   const gun = weapon.activeGun;
   const laser = gun.speed === 'instant';
@@ -351,11 +359,11 @@ export function updateWeapon(
     if (ready && enemies && beam.length > 0) {
       for (let i = enemies.length - 1; i >= 0; i--) {
         if (hitDistance(beam, enemies[i], enemyRadius) <= beam.length)
-          damage(enemies, i, gun);
+          damage(enemies, i, gun, weapon.kills);
       }
     }
   } else if (firing && ready && gun.speed !== 'instant') {
-    fire(weapon.shots, player, gun, target, walls, enemies);
+    fire(weapon, player, gun, target, walls, enemies);
   }
   if (firing && ready) {
     weapon.charging = false;
@@ -374,7 +382,7 @@ export function updateWeapon(
       ? interval - chargeTime - weapon.cooldown
       : seconds;
     shot.fresh = false;
-    advanceShot(shot, elapsed, enemies, walls);
+    advanceShot(shot, elapsed, enemies, walls, weapon.kills);
   }
 }
 
@@ -383,6 +391,7 @@ function advanceShot(
   elapsed: number,
   enemies: Enemy[] | undefined,
   walls: readonly Wall[],
+  kills: Enemy[],
 ) {
   const travel = shot.gun.speed * elapsed;
   const radius = shot.radius;
@@ -404,10 +413,10 @@ function advanceShot(
   shot.y += shot.dy * distance;
   if (index !== -1 || impact !== Infinity || edge <= travel) {
     if (enemies && index !== -1) {
-      if (shot.gun.chain) chainHit(shot, enemies, index, walls);
-      else if (!shot.gun.blastRadius) damage(enemies, index, shot.gun);
+      if (shot.gun.chain) chainHit(shot, enemies, index, walls, kills);
+      else if (!shot.gun.blastRadius) damage(enemies, index, shot.gun, kills);
     }
-    detonate(shot, enemies, walls);
+    detonate(shot, enemies, walls, kills);
   }
 }
 
