@@ -38,6 +38,17 @@ export function bindTouchControls(actions: Actions) {
     stick.removeAttribute('style');
   }
 
+  document.addEventListener(
+    'touchstart',
+    (event) => {
+      if (document.querySelector('dialog[open]')) return;
+      if (event.target instanceof Element && event.target.closest('#pause'))
+        return;
+      event.preventDefault();
+    },
+    { passive: false },
+  );
+
   zone.addEventListener('pointerdown', (event) => {
     if (moving !== undefined) return;
     moving = event.pointerId;
