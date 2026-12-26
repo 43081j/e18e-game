@@ -2,7 +2,13 @@ import { updateHallucination } from './hallucination.ts';
 import { linkPackages } from './dual-package.ts';
 import { rollContributorPickup, type Contributor } from './contributor.ts';
 import { growSlop, growthInterval } from './ai-slop.ts';
-import { planWave, isBoss, activeLimit, type Spawn } from './wave-plan.ts';
+import {
+  planWave,
+  isBoss,
+  activeLimit,
+  spawnInterval,
+  type Spawn,
+} from './wave-plan.ts';
 import type { EnemyShot } from './enemy-shots.ts';
 import type { Heart } from './hearts.ts';
 import { createRoutes, nextLayout } from './walls.ts';
@@ -12,7 +18,6 @@ import type { Player } from './player.ts';
 import { floor } from './room.ts';
 
 const timerTolerance = 1e-9;
-const spawnInterval = 0.8;
 const introductionInterval = 1.6;
 const minimumDistance = 80;
 const chainLength = 5;
@@ -248,12 +253,14 @@ export function updateWave(wave: Wave, player: Player, seconds: number) {
     const space = limit - (wave.pending ? groupSize(group) : 0);
     updateHallucination(wave, player, seconds, space);
   }
-  if (!wave.pending || wave.delay > 0) return;
+  if (!wave.pending || wave.delay > timerTolerance) return;
   if (wave.enemies.length + groupSize(group) > limit) return;
   if (spawn(wave, player, group)) {
     wave.pending--;
     const opening = wave.pending === wave.plan.length - 1;
     wave.delay =
-      opening && wave.introduction ? introductionInterval : spawnInterval;
+      opening && wave.introduction
+        ? introductionInterval
+        : spawnInterval(wave.number);
   }
 }

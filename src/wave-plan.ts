@@ -113,6 +113,13 @@ export function planWave(number: number): readonly Spawn[] {
   return plan;
 }
 
+const spawnIntervals = [0.8, 0.7, 0.6, 0.5];
+
+export function spawnInterval(number: number) {
+  const act = Math.floor((number - 1) / wavesPerAct);
+  return spawnIntervals[Math.min(act, spawnIntervals.length - 1)];
+}
+
 export function activeLimit(number: number) {
   return Math.min(10, 5 + Math.floor(Math.max(0, number - 6) / 3));
 }

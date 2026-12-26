@@ -104,6 +104,30 @@ test('a chain waits for five available places and the next spawn stays staggered
   expect(wave.pending).toBe(0);
 });
 
+test.each([
+  [1, 0.8],
+  [6, 0.7],
+  [11, 0.6],
+  [16, 0.5],
+  [21, 0.5],
+])(
+  'wave %i keeps the introduction pause then staggers groups by %ss',
+  (number, interval) => {
+    const player = createPlayer();
+    const wave = createWave(number);
+    wave.plan = ['dependency', 'dependency', 'dependency'];
+    wave.pending = wave.plan.length;
+    updateWave(wave, player, 0);
+    expect(wave.delay).toBe(1.6);
+    updateWave(wave, player, 1.6);
+    expect(wave.delay).toBe(interval);
+    updateWave(wave, player, interval - 0.01);
+    expect(wave.pending).toBe(1);
+    updateWave(wave, player, 0.01);
+    expect(wave.pending).toBe(0);
+  },
+);
+
 test('the active cap rises gradually and stays bounded', () => {
   expect([1, 6, 9, 12, 100].map(activeLimit)).toEqual([5, 5, 6, 7, 10]);
 });
@@ -193,13 +217,14 @@ test('first encounters introduce a group once per run and delay only its reinfor
   ]) {
     updateWave(wave, player, 0);
     expect(wave.introduction).toBe(expected);
-    expect(wave.delay).toBe(expected ? 1.6 : 0.8);
+    const interval = wave.number <= 5 ? 0.8 : 0.7;
+    expect(wave.delay).toBe(expected ? 1.6 : interval);
     wave.introduction = undefined;
     while (wave.pending) {
       wave.enemies.length = 0;
-      updateWave(wave, player, 0.8);
+      updateWave(wave, player, wave.delay);
       expect(wave.introduction).toBeUndefined();
-      expect(wave.delay).toBe(0.8);
+      expect(wave.delay).toBe(interval);
     }
     wave.enemies.length = 0;
     nextWave(wave, player);
