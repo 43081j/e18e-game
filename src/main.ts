@@ -522,7 +522,8 @@ const frame: FrameRequestCallback = (time) => {
   const beforeDamage = player.health;
   updateHealth(player, hit ?? hazard ?? findContact(enemies, player), seconds);
   if (beforeDamage !== player.health) rewards.clean = false;
-  if (timeUntilRewards <= 0 && !wave.contributor) collectHearts(hearts, player);
+  if (timeUntilRewards <= 0 && !wave.contributor)
+    collectHearts(hearts, player, wave.number);
   if (initialHealth !== player.health || initialShield !== player.shield)
     showHealth();
 

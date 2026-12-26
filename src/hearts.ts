@@ -1,3 +1,4 @@
+import { campaignStage } from './campaign.ts';
 import type { Enemy } from './enemy.ts';
 import { maxHealth, type Player } from './player.ts';
 import { drawSprite } from './sprites/draw.ts';
@@ -20,7 +21,7 @@ export function dropHearts(
 ) {
   if (player.health >= maxHealth) return;
   for (const enemy of defeated) {
-    if (Math.random() < dropChance)
+    if (!enemy.boss && Math.random() < dropChance)
       hearts.push({ x: enemy.x, y: enemy.y, remaining: lifetime });
   }
 }
@@ -41,8 +42,9 @@ export function updateHearts(hearts: Heart[], player: Player, seconds: number) {
   }
 }
 
-export function collectHearts(hearts: Heart[], player: Player) {
-  player.health = Math.min(maxHealth, player.health + hearts.length);
+export function collectHearts(hearts: Heart[], player: Player, wave: number) {
+  const bonus = campaignStage(wave).boss ? 1 : 0;
+  player.health = Math.min(maxHealth, player.health + hearts.length + bonus);
   hearts.length = 0;
 }
 

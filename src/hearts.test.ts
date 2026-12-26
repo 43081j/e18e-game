@@ -65,7 +65,33 @@ test('expired drops cannot heal and wave clear collects remaining drops up to th
   expect(hearts).toHaveLength(0);
   expect(player.health).toBe(maxHealth - 2);
   for (let i = 0; i < 3; i++) hearts.push({ x: 50, y: 50, remaining: 0.1 });
-  collectHearts(hearts, player);
+  collectHearts(hearts, player, 1);
   expect(player.health).toBe(maxHealth);
   expect(hearts).toHaveLength(0);
+});
+
+test.each([5, 10, 15, 20, 25])(
+  'clearing boss wave %i restores one heart up to full health',
+  (wave) => {
+    const player = createPlayer();
+    player.health -= 2;
+    collectHearts([], player, wave);
+    expect(player.health).toBe(maxHealth - 1);
+    player.health = maxHealth;
+    collectHearts([], player, wave);
+    expect(player.health).toBe(maxHealth);
+  },
+);
+
+test('only regular enemies roll drops, independently of the boss reward', () => {
+  const player = createPlayer();
+  player.health = 1;
+  const hearts: Heart[] = [];
+  vi.spyOn(Math, 'random').mockReturnValue(0);
+  dropHearts(hearts, [createEnemy(40, 50, 'node'), createEnemy()], player);
+  expect(hearts).toHaveLength(1);
+  collectHearts(hearts, player, 10);
+  expect(player.health).toBe(3);
+  collectHearts([], player, 11);
+  expect(player.health).toBe(3);
 });
