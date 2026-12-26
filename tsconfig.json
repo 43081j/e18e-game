@@ -2,7 +2,7 @@
   "compilerOptions": {
     "target": "es2022",
     "module": "node18",
-    "types": [],
+    "types": ["vite/types/importMeta.d.ts"],
     "noEmit": true,
     "isolatedModules": true,
     "erasableSyntaxOnly": true,

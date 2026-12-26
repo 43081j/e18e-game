@@ -1,3 +1,4 @@
+import { readSetup } from './dev-run.ts';
 import { drawDust } from './sprites/node-js.ts';
 import { drawShockwave } from './sprites/node-modules.ts';
 import { updateBoss } from './bosses/boss.ts';
@@ -54,8 +55,25 @@ const contributorName = contributor.querySelector('strong')!;
 const dashMeter = document.querySelector<HTMLElement>('#dash')!;
 const health = document.querySelector<HTMLElement>('#health')!;
 const gameOver = document.querySelector<HTMLDialogElement>('#game-over')!;
-let player = createPlayer();
-let wave = createWave();
+const setup = import.meta.env.DEV
+  ? readSetup(new URLSearchParams(location.search))
+  : undefined;
+
+function createRun() {
+  const player = createPlayer();
+  const wave = createWave(setup?.wave);
+  const loadout = createLoadout();
+  if (setup) {
+    player.health = setup.health;
+    if (setup.gun !== loadout.slots[0]) {
+      loadout.owned.push(setup.gun);
+      loadout.slots.push(setup.gun);
+      loadout.active = 1;
+    }
+  }
+  return { player, wave, loadout };
+}
+let { player, wave, loadout } = createRun();
 let rewards = createRewards();
 const balance = document.querySelector('#balance')!;
 const rewardsDialog = document.querySelector<HTMLDialogElement>('#rewards')!;
@@ -91,7 +109,6 @@ const showWave = () => {
 };
 showWave();
 let weapon = createWeapon();
-let loadout = createLoadout();
 const equipped = document.querySelector<HTMLOutputElement>('#equipped')!;
 const slotKey = equipped.querySelector('kbd')!;
 const gunName = equipped.querySelector('span')!;
@@ -144,7 +161,7 @@ function showGun() {
     gunName.style.setProperty('--charge-color', gun.color);
   }
 }
-switchGun(0);
+switchGun(loadout.active);
 
 health.setAttribute('aria-valuemax', String(maxHealth));
 for (let i = 0; i < maxHealth; i++) {
@@ -230,16 +247,15 @@ rewardsDialog.addEventListener('close', () => {
 });
 
 gameOver.addEventListener('close', () => {
-  player = createPlayer();
-  wave = createWave();
+  ({ player, wave, loadout } = createRun());
   rewards = createRewards();
   showBalance();
   showWave();
   weapon = createWeapon();
-  loadout = createLoadout();
+  timeUntilRewards = rewardsDelay;
   cleanup = undefined;
   cleanupLabel.hidden = true;
-  switchGun(0);
+  switchGun(loadout.active);
   showHealth();
   previous = undefined;
   requestAnimationFrame(frame);

@@ -28,13 +28,13 @@ const entrances = [
   { x: middle, y: top },
 ];
 
-export function createWave() {
-  const plan = planWave(1);
+export function createWave(number = 1) {
+  const plan = planWave(number);
   return {
-    number: 1,
-    pickup: rollContributorPickup(1),
+    number,
+    pickup: rollContributorPickup(number),
     contributor: undefined as Contributor | undefined,
-    routes: createRoutes(),
+    routes: createRoutes(isBoss(plan[0]) ? [] : undefined),
     plan,
     pending: plan.length,
     delay: 0,

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Wave select · e18e</title>
+    <link rel="stylesheet" href="./src/dev.css" />
+    <script type="module" src="./src/dev.ts"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1><span>e18e</span> Wave select</h1>
+        <a href="./sprite.html">Sprite viewer →</a>
+      </header>
+      <form action="./" method="get">
+        <section>
+          <label>Wave <input name="wave" type="number" min="1" value="1" required autofocus /></label>
+          <label>Weapon <select name="weapon"></select></label>
+          <label>Health <select name="health"></select></label>
+          <button type="submit">Start wave</button>
+        </section>
+        <h2>Boss shortcuts</h2>
+        <div id="bosses"></div>
+      </form>
+      <p>Start with 0 KB and your chosen weapon. Restart repeats this setup.</p>
+    </main>
+  </body>
+</html>
