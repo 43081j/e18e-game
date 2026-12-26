@@ -21,7 +21,7 @@ function encounter() {
   updateWave(wave, player, 0);
   const node = wave.leader!;
   const boss = node.boss;
-  if (boss?.name !== 'Node.js') throw new Error('Expected Node.js');
+  if (boss?.name !== 'Node.js 0.8') throw new Error('Expected Node.js 0.8');
   const tick = (seconds: number, cleaned = false) =>
     updateBoss(node, boss, wave, player, seconds, cleaned);
   const attack = (name: (typeof nodeActions)[number]) => {
@@ -32,7 +32,7 @@ function encounter() {
   return { wave, player, node, boss, tick, attack };
 }
 
-test('wave ten features a lone, shuffling Node.js who stops before a slam', () => {
+test('wave ten features a lone, shuffling Node.js 0.8 who stops before a slam', () => {
   const { wave, node, boss, player, tick } = encounter();
   expect(wave.enemies).toEqual([node]);
   expect(wave.routes.walls).toHaveLength(0);

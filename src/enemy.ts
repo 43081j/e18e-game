@@ -152,7 +152,7 @@ export function moveEnemy(
 ) {
   enemy.flash = Math.max(0, enemy.flash - seconds);
   if (!types[enemy.kind].speed || enemy.boss?.windingUp) return;
-  if (enemy.boss?.name === 'Node.js') {
+  if (enemy.boss?.name === 'Node.js 0.8') {
     // A few short steps, then a pause for breath.
     if (enemy.boss.age % 3.2 > 2.4 || enemy.boss.age % 0.48 > 0.32) return;
   }
@@ -227,7 +227,7 @@ export function drawEnemy(ctx: CanvasRenderingContext2D, enemy: Enemy) {
       drawFactory(ctx, enemy, enemy.boss);
     if (enemy.boss?.name === 'CVE') drawCve(ctx, enemy, enemy.boss);
     if (enemy.boss?.name === 'node_modules') drawFolder(ctx, enemy, enemy.boss);
-    if (enemy.boss?.name === 'Node.js') drawNode(ctx, enemy, enemy.boss);
+    if (enemy.boss?.name === 'Node.js 0.8') drawNode(ctx, enemy, enemy.boss);
     if (enemy.kind === 'polyfill') drawPolyfill(ctx, enemy);
     if (enemy.slop) drawSlop(ctx, enemy, enemy.slop);
     return;

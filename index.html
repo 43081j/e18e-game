@@ -18,6 +18,7 @@
         </div>
         <output id="balance" aria-label="KB saved"></output>
         <output id="wave"></output>
+        <button id="pause" aria-label="Pause game" aria-keyshortcuts="Escape P" title="Pause (Esc or P)"></button>
       </header>
       <div class="arena">
         <canvas
@@ -35,6 +36,23 @@
         </div>
       </div>
     </main>
+    <dialog id="menu" aria-labelledby="menu-title">
+      <h1 id="menu-title">
+        <canvas width="113" height="31" aria-label="e18e">e18e</canvas>
+      </h1>
+      <p>Clear 20 waves of dependency bloat.<br />Spend saved KB on weapons between waves.</p>
+      <dl>
+        <dt>Move</dt><dd><kbd>WASD</kbd> or <kbd>← ↑ ↓ →</kbd></dd>
+        <dt>Fire ahead</dt><dd>Hold <kbd>Space</kbd></dd>
+        <dt>Dash</dt><dd><kbd>Shift</kbd></dd>
+        <dt>Switch weapon</dt><dd><kbd>Q</kbd> or <kbd>1</kbd> <kbd>2</kbd></dd>
+        <dt>e18e bomb</dt><dd><kbd>E</kbd></dd>
+        <dt>Pause</dt><dd><kbd>Esc</kbd> or <kbd>P</kbd></dd>
+      </dl>
+      <form method="dialog">
+        <button autofocus>Start run</button>
+      </form>
+    </dialog>
     <dialog id="build-log" aria-label="Campaign cleanup">
       <div class="terminal">
         <code style="--chars: 10; --line: 0"><span>$</span> e18e run</code>

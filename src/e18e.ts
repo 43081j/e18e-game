@@ -41,7 +41,7 @@ export function useE18e(loadout: Loadout, enemies: Enemy[], player: Player) {
     damageEnemy(enemies, i, { damage, bypassShield: true }, packages);
     if (enemy.boss?.name === 'CVE') enemy.boss.patches.length = 0;
     if (enemy.boss?.name === 'node_modules') enemy.boss.ring = undefined;
-    if (enemy.boss?.name === 'Node.js') enemy.boss.dust = undefined;
+    if (enemy.boss?.name === 'Node.js 0.8') enemy.boss.dust = undefined;
   }
   // Pick the roomier side once so movement cannot flip the logo mid-effect.
   return {

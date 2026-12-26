@@ -151,6 +151,25 @@ canvas {
   padding-inline: calc(3 * var(--pixel));
 }
 
+#hud #pause {
+  font-size: inherit;
+  width: 13em;
+  padding: 0;
+  color: #8be9fd;
+}
+#hud #pause:hover {
+  color: #bd93f9;
+}
+#pause::before {
+  content: '';
+  width: 2em;
+  height: 6em;
+  border-inline: 2em solid;
+}
+body:has(#menu[open]) .arena * {
+  animation-play-state: paused;
+}
+
 #health {
   --health: attr(aria-valuenow type(<integer>));
   gap: 2em;
@@ -306,6 +325,77 @@ select:focus-visible {
 dialog form > button {
   font: 0.875em/1.4 var(--arcade);
   text-transform: uppercase;
+}
+
+#menu {
+  box-sizing: border-box;
+  width: min(29rem, 94vw);
+  padding: 1.35em;
+  font-size: clamp(0.8rem, min(3.8vw, 2.4dvh), 1rem);
+}
+#menu h1 {
+  color: #bd93f9;
+  margin: 0;
+  text-transform: uppercase;
+}
+#menu canvas {
+  width: min(100%, 339px);
+  margin-inline: auto;
+}
+#menu p {
+  color: #c7c9dc;
+  font-weight: normal;
+  line-height: 1.55;
+  text-wrap: balance;
+}
+#menu dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.85em 0.25em;
+  padding: 1.2em;
+  background: var(--shadow);
+  border: 2px solid #44475a;
+  margin: 1.25em 0;
+}
+#menu dt {
+  text-align: left;
+}
+#menu dd {
+  text-align: right;
+  color: #a7acc5;
+  margin: 0;
+}
+#menu kbd {
+  display: inline-block;
+  color: var(--shadow);
+  background: #bd93f9;
+  box-shadow: 0 2px #7951af;
+  padding: 0.1em 0.4em;
+  font: inherit;
+}
+#menu button {
+  padding-block: 0.9em;
+  width: 100%;
+}
+
+@media (height < 475px) {
+  #menu {
+    padding: 0.8em;
+  }
+  #menu canvas {
+    max-height: 15dvh;
+    width: auto;
+    max-width: 100%;
+  }
+  #menu p,
+  #menu dl {
+    margin-block: 0.7em;
+  }
+  #menu dl {
+    padding: 0.7em;
+    row-gap: 0.5em;
+  }
 }
 
 #build-log,

@@ -18,7 +18,15 @@ import {
 } from './hearts.ts';
 import { createLoadout, pnpmVersions } from './loadout.ts';
 import { openShop } from './shop.ts';
-import { drawEnemy, moveEnemy, findContact, type Enemy } from './enemy.ts';
+import { drawSprite } from './sprites/draw.ts';
+import { e18eLogo } from './sprites/e18e.ts';
+import {
+  createEnemy,
+  drawEnemy,
+  moveEnemy,
+  findContact,
+  type Enemy,
+} from './enemy.ts';
 import {
   createPlayer,
   dashCooldown,
@@ -41,7 +49,7 @@ import {
   weaponProgress,
 } from './weapon.ts';
 
-const canvas = document.querySelector('canvas');
+const canvas = document.querySelector<HTMLCanvasElement>('.arena canvas');
 const context = canvas?.getContext('2d');
 if (!canvas || !context) throw new Error('Canvas 2D unavailable');
 
@@ -230,19 +238,64 @@ const controls = new Set([
   'ArrowDown',
   'ArrowRight',
 ]);
+const menu = document.querySelector<HTMLDialogElement>('#menu')!;
+const pauseButton = document.querySelector<HTMLButtonElement>('#pause')!;
+let paused = false;
+let frameId: number | undefined;
+let previous: number | undefined;
+
+function clearInput() {
+  keys.clear();
+  cleanupPressed = false;
+  firePressed = false;
+}
+
+function pause() {
+  if (frameId === undefined) return;
+  cancelAnimationFrame(frameId);
+  frameId = undefined;
+  clearInput();
+  paused = true;
+  menu.querySelector('h1')!.textContent = 'Paused';
+  menu.querySelector('p')!.textContent =
+    `Wave ${wave.number} · ${wave.leader?.boss?.name ?? campaignStage(wave.number).name}`;
+  menu.querySelector('button')!.textContent = 'Resume';
+  menu.showModal();
+}
+
+function resume() {
+  paused = false;
+  previous = undefined;
+  frameId = requestAnimationFrame(frame);
+  if (document.hidden) pause();
+}
+
+menu.addEventListener('cancel', (event) => event.preventDefault());
+menu.addEventListener('close', resume);
+pauseButton.addEventListener('click', pause);
+window.addEventListener('blur', pause);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pause();
+});
+
 window.addEventListener('keydown', (event) => {
-  if (buildLog.open || victory.open || rewardsDialog.open || gameOver.open) {
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  if (
+    (paused || frameId !== undefined) &&
+    (event.code === 'Escape' || event.code === 'KeyP')
+  ) {
+    event.preventDefault();
+    if (event.repeat) return;
+    if (paused) menu.close();
+    else pause();
+    return;
+  }
+  if (frameId === undefined) {
     // Holding fire through a clear must not activate the focused button.
     if (event.code === 'Space' && event.repeat) event.preventDefault();
     return;
   }
-  if (
-    !controls.has(event.code) ||
-    event.metaKey ||
-    event.ctrlKey ||
-    event.altKey
-  )
-    return;
+  if (!controls.has(event.code)) return;
   event.preventDefault();
   if (event.repeat) return;
   if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') {
@@ -257,15 +310,9 @@ window.addEventListener('keydown', (event) => {
   }
 });
 window.addEventListener('keyup', (event) => keys.delete(event.code));
-window.addEventListener('blur', () => {
-  keys.clear();
-  cleanupPressed = false;
-  firePressed = false;
-});
 
 const rewardsDelay = 0.5;
 let timeUntilRewards = rewardsDelay;
-let previous: number | undefined;
 buildLog.addEventListener('cancel', (event) => event.preventDefault());
 buildLog.addEventListener('close', showVictory);
 victory.addEventListener('cancel', (event) => event.preventDefault());
@@ -281,8 +328,7 @@ rewardsDialog.addEventListener('close', () => {
   weapon.shots.length = 0;
   weapon.cooldown = 0;
   weapon.charging = false;
-  previous = undefined;
-  requestAnimationFrame(frame);
+  resume();
 });
 
 gameOver.addEventListener('close', () => {
@@ -296,8 +342,7 @@ gameOver.addEventListener('close', () => {
   cleanupLabel.hidden = true;
   switchGun(loadout.active);
   showHealth();
-  previous = undefined;
-  requestAnimationFrame(frame);
+  resume();
 });
 
 const drawFrame = (time: number) => {
@@ -320,7 +365,8 @@ const drawFrame = (time: number) => {
   drawLights(context, time);
   if (leader?.boss?.name === 'node_modules')
     drawShockwave(context, leader, leader.boss);
-  if (leader?.boss?.name === 'Node.js') drawDust(context, leader, leader.boss);
+  if (leader?.boss?.name === 'Node.js 0.8')
+    drawDust(context, leader, leader.boss);
   if (leader?.boss?.name === 'CVE') drawCorruption(context, leader.boss);
   drawHearts(context, hearts);
   drawDashTrail(context, player);
@@ -344,6 +390,7 @@ const drawFrame = (time: number) => {
 };
 
 const frame: FrameRequestCallback = (time) => {
+  frameId = undefined;
   const seconds = Math.min(time - (previous ?? time), 50) / 1000;
   previous = time;
   const { routes } = wave;
@@ -355,7 +402,7 @@ const frame: FrameRequestCallback = (time) => {
     cleanupPressed = false;
     firePressed = false;
     drawFrame(time);
-    requestAnimationFrame(frame);
+    frameId = requestAnimationFrame(frame);
     return;
   }
   movePlayer(player, keys, seconds, walls, weapon.activeGun.mobility / 100);
@@ -414,15 +461,28 @@ const frame: FrameRequestCallback = (time) => {
 
   drawFrame(time);
   if (player.health === 0) {
-    keys.clear();
+    clearInput();
     gameOver.showModal();
     return;
   }
   if (timeUntilRewards <= 0 && !wave.contributor) {
-    keys.clear();
+    clearInput();
     showRewards();
     return;
   }
-  requestAnimationFrame(frame);
+  frameId = requestAnimationFrame(frame);
 };
-requestAnimationFrame(frame);
+
+if (setup) resume();
+else {
+  drawFrame(0);
+  const banner = menu.querySelector('canvas')!.getContext('2d')!;
+  const hero = createPlayer();
+  hero.x = 13;
+  hero.y = 16;
+  hero.facing = { x: 1, y: 0 };
+  drawPlayer(banner, hero);
+  drawSprite(banner, e18eLogo, 41, 2);
+  drawEnemy(banner, createEnemy(98, 18));
+  menu.showModal();
+}
