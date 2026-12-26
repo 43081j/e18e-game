@@ -27,7 +27,7 @@ test('wave seven opens with two fresh AI Slops on opposite sides, followed by a 
   expect(a.x).toBeLessThan(player.x);
   expect(b.x).toBeGreaterThan(player.x);
   expect(a.y).not.toBe(b.y);
-  updateWave(wave, player, 0.8);
+  updateWave(wave, player, 1.6);
   expect(wave.enemies.slice(2).map((e) => e.kind)).toEqual(
     Array(3).fill('microdependency'),
   );

@@ -4,11 +4,13 @@ import { planWave, isBoss, activeLimit, type Spawn } from './wave-plan.ts';
 import type { EnemyShot } from './enemy-shots.ts';
 import type { Heart } from './hearts.ts';
 import { createRoutes, nextLayout } from './walls.ts';
+import { enemyIntros } from './enemy-intro.ts';
 import { createEnemy, type Enemy } from './enemy.ts';
 import type { Player } from './player.ts';
 import { floor } from './room.ts';
 
 const spawnInterval = 0.8;
+const introductionInterval = 1.6;
 const minimumDistance = 80;
 const chainLength = 5;
 const linkSpacing = 18;
@@ -46,16 +48,31 @@ export function createWave(number = 1) {
       return this.pending === 0 && this.enemies.length === 0;
     },
     entrance: 0,
+    seen: new Set<Enemy['kind']>(),
+    introduction: undefined as Enemy['kind'] | undefined,
     enemies: [] as Enemy[],
     spawnEnemy(x: number, y: number, kind: Enemy['kind']) {
       const enemy = createEnemy(x, y, kind);
       this.enemies.push(enemy);
+      if (enemyIntros[kind] && !this.seen.has(kind)) {
+        this.seen.add(kind);
+        this.introduction ??= kind;
+      }
       if (enemy.boss?.name === 'The Slop Factory')
         this.enemies.push(enemy.boss.left, enemy.boss.right);
       return enemy;
     },
     spawnChain(x: number, y: number, direction: number) {
-      spawnChain(this.enemies, x, y, direction);
+      let ahead: Enemy | undefined;
+      for (let i = chainLength - 1; i >= 0; i--) {
+        const segment = this.spawnEnemy(
+          x + direction * i * linkSpacing,
+          y,
+          'chain',
+        );
+        if (ahead) segment.link = { ahead, path: [ahead.x, ahead.y] };
+        ahead = segment;
+      }
     },
     hearts: [] as Heart[],
     shots: [] as EnemyShot[],
@@ -64,16 +81,6 @@ export function createWave(number = 1) {
 
 export type Wave = ReturnType<typeof createWave>;
 
-function spawnChain(enemies: Enemy[], x: number, y: number, direction: number) {
-  let ahead: Enemy | undefined;
-  for (let i = chainLength - 1; i >= 0; i--) {
-    const segment = createEnemy(x + direction * i * linkSpacing, y, 'chain');
-    if (ahead) segment.link = { ahead, path: [ahead.x, ahead.y] };
-    enemies.push(segment);
-    ahead = segment;
-  }
-}
-
 function spawnSlopPair(wave: Wave, player: Player) {
   // Choose the diagonal that places the nearer side's Slop farthest away.
   const nearerLeft = player.x < middle;
@@ -81,10 +88,8 @@ function spawnSlopPair(wave: Wave, player: Player) {
   const leftHigh = nearerLeft === nearerBottom;
   const high = floor.top + 8;
   const low = floor.bottom - 8;
-  wave.enemies.push(
-    createEnemy(left, leftHigh ? high : low, 'ai-slop'),
-    createEnemy(right, leftHigh ? low : high, 'ai-slop'),
-  );
+  wave.spawnEnemy(left, leftHigh ? high : low, 'ai-slop');
+  wave.spawnEnemy(right, leftHigh ? low : high, 'ai-slop');
   // Send the swarm from the other diagonal.
   wave.entrance = leftHigh ? 0 : 2;
 }
@@ -128,15 +133,12 @@ function spawn(wave: Wave, player: Player, group: Spawn) {
       wave.spawnChain(x, y, x === left ? 1 : -1);
     } else if (group === 'swarm') {
       const lead = y === top ? swarmSpacing : -swarmSpacing;
-      wave.enemies.push(
-        createEnemy(x, y + lead, 'microdependency'),
-        createEnemy(x - swarmSpacing, y, 'microdependency'),
-        createEnemy(x + swarmSpacing, y, 'microdependency'),
-      );
+      wave.spawnEnemy(x, y + lead, 'microdependency');
+      wave.spawnEnemy(x - swarmSpacing, y, 'microdependency');
+      wave.spawnEnemy(x + swarmSpacing, y, 'microdependency');
     } else if (group === 'grown-slop') {
-      const enemy = createEnemy(x, y, 'ai-slop');
+      const enemy = wave.spawnEnemy(x, y, 'ai-slop');
       growSlop(enemy, enemy.slop!, growthInterval, wave.routes.walls);
-      wave.enemies.push(enemy);
     } else {
       wave.spawnEnemy(x, y, group);
     }
@@ -148,6 +150,7 @@ function spawn(wave: Wave, player: Player, group: Spawn) {
 export function nextWave(wave: Wave, player: Player) {
   if (!wave.cleared) return;
   wave.number++;
+  wave.introduction = undefined;
   wave.plan = planWave(wave.number);
   wave.routes = createRoutes(
     isBoss(wave.plan[0]) ? [] : nextLayout(wave.routes.walls, player),
@@ -165,6 +168,8 @@ export function updateWave(wave: Wave, player: Player, seconds: number) {
   if (wave.enemies.length + groupSize(group) > activeLimit(wave.number)) return;
   if (spawn(wave, player, group)) {
     wave.pending--;
-    wave.delay = spawnInterval;
+    const opening = wave.pending === wave.plan.length - 1;
+    wave.delay =
+      opening && wave.introduction ? introductionInterval : spawnInterval;
   }
 }

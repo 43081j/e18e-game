@@ -30,7 +30,7 @@ test('an empty room preserves the charge and later spawns survive the cleanup', 
   expect(useE18e(loadout, wave.enemies, player)).toBeUndefined();
   expect(loadout.item).toBe('e18e');
   updateWave(wave, player, 0);
-  updateWave(wave, player, 0.8);
+  updateWave(wave, player, 1.6);
   const cleanup = useE18e(loadout, wave.enemies, player);
   expect(cleanup?.packages).toHaveLength(2);
   expect(wave.enemies).toHaveLength(0);

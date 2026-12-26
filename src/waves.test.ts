@@ -10,10 +10,10 @@ test('clearing a wave gives a break and the next wave staggers its enemies', () 
   updateWave(wave, player, 0);
   expect(wave.enemies).toHaveLength(1);
   wave.enemies.pop();
-  updateWave(wave, player, 0.4);
+  updateWave(wave, player, 0.8);
   expect(wave.enemies).toHaveLength(0);
   expect(wave.cleared).toBe(false);
-  updateWave(wave, player, 0.4);
+  updateWave(wave, player, 0.8);
   updateWave(wave, player, 0.8);
   expect(wave.enemies).toHaveLength(2);
   expect(wave.pending).toBe(0);
@@ -74,7 +74,10 @@ test('wave three opens with a swarm and counts it as one spawn group', () => {
       );
     }
   }
-  for (let i = 0; i < 2; i++) updateWave(wave, player, 0.8);
+  updateWave(wave, player, 0.8);
+  expect(wave.enemies).toHaveLength(3);
+  updateWave(wave, player, 0.8);
+  updateWave(wave, player, 0.8);
   expect(wave.enemies).toHaveLength(5);
   expect(wave.pending).toBe(0);
   wave.enemies.splice(3);
@@ -175,3 +178,49 @@ test('a later Slop can start at stage two and keeps its full growth interval', (
     random.mockRestore();
   }
 });
+
+test('first encounters introduce a group once per run and delay only its reinforcements', () => {
+  const player = createPlayer();
+  const wave = createWave();
+  for (const expected of [
+    'dependency',
+    undefined,
+    'microdependency',
+    'bundle',
+    undefined,
+    'chain',
+    'ai-slop',
+  ]) {
+    updateWave(wave, player, 0);
+    expect(wave.introduction).toBe(expected);
+    expect(wave.delay).toBe(expected ? 1.6 : 0.8);
+    wave.introduction = undefined;
+    while (wave.pending) {
+      wave.enemies.length = 0;
+      updateWave(wave, player, 0.8);
+      expect(wave.introduction).toBeUndefined();
+      expect(wave.delay).toBe(0.8);
+    }
+    wave.enemies.length = 0;
+    nextWave(wave, player);
+  }
+  const restart = createWave();
+  updateWave(restart, player, 0);
+  expect(restart.introduction).toBe('dependency');
+});
+
+test.each(['polyfill', 'malicious'] as const)(
+  'introduces %s when summoned, without changing boss timing',
+  (kind) => {
+    const wave = createWave(kind === 'polyfill' ? 10 : 15);
+    updateWave(wave, createPlayer(), 0);
+    expect(wave.introduction).toBeUndefined();
+    const delay = wave.delay;
+    wave.spawnEnemy(60, 60, kind);
+    expect(wave.introduction).toBe(kind);
+    wave.introduction = undefined;
+    wave.spawnEnemy(100, 60, kind);
+    expect(wave.introduction).toBeUndefined();
+    expect(wave.delay).toBe(delay);
+  },
+);

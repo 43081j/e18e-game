@@ -1,4 +1,5 @@
 import { campaignStage, wavesPerAct } from './campaign.ts';
+import { enemyIntros } from './enemy-intro.ts';
 import { readSetup } from './dev-run.ts';
 import { drawCorruption } from './sprites/cve.ts';
 import { drawDust } from './sprites/node-js.ts';
@@ -63,6 +64,10 @@ if (!background) throw new Error('Offscreen Canvas 2D unavailable');
 const bossPanel = document.querySelector<HTMLElement>('#boss')!;
 const bossName = bossPanel.querySelector('span')!;
 const bossHealth = bossPanel.querySelector('[role=meter]')!;
+const intro = document.querySelector<HTMLOutputElement>('#enemy-intro')!;
+intro.addEventListener('animationend', () => {
+  intro.hidden = true;
+});
 const contributor = document.querySelector<HTMLElement>('#contributor')!;
 const contributorName = contributor.querySelector('strong')!;
 const dashMeter = document.querySelector<HTMLElement>('#dash')!;
@@ -144,6 +149,7 @@ showBalance();
 
 const waveLabel = document.querySelector<HTMLOutputElement>('#wave')!;
 const showWave = () => {
+  intro.hidden = true;
   drawRoom(background, wave.routes.walls);
   const stage = campaignStage(wave.number);
   waveLabel.textContent = stage.endless
@@ -366,7 +372,23 @@ gameOver.addEventListener('close', () => {
   resume();
 });
 
+function showEnemyIntro(kind: Enemy['kind']) {
+  const { name, hint } = enemyIntros[kind]!;
+  intro.querySelector('strong')!.textContent = name;
+  intro.querySelector('span')!.textContent = hint;
+  const icon = intro.querySelector('canvas')!.getContext('2d')!;
+  icon.clearRect(0, 0, 26, 26);
+  const enemy = createEnemy(13, 16, kind);
+  enemy.infected = kind === 'malicious';
+  drawEnemy(icon, enemy);
+  intro.hidden = false;
+}
+
 const drawFrame = (time: number) => {
+  if (wave.introduction) {
+    if (intro.hidden) showEnemyIntro(wave.introduction);
+    wave.introduction = undefined;
+  }
   const { hearts, enemies, leader } = wave;
   bossPanel.hidden = !leader;
   if (leader?.boss) {

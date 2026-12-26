@@ -85,7 +85,51 @@ main {
     clip-path: inset(0);
   }
 }
-#boss:not([hidden]) + #contributor {
+#enemy-intro:not([hidden]) {
+  position: absolute;
+  top: 2em;
+  left: 50%;
+  translate: -50% 0;
+  display: grid;
+  grid-template-columns: 26em auto;
+  align-items: center;
+  column-gap: 4em;
+  padding: 1em 6em 1em 2em;
+  font-size: calc(100cqw / 384);
+  white-space: nowrap;
+  color: #f8f8f2;
+  background: var(--shadow);
+  border-left: 2em solid #ffb86c;
+  box-shadow: 0 1em #44475a;
+  pointer-events: none;
+  animation: announce 3s forwards;
+
+  canvas {
+    grid-row: span 3;
+  }
+  small {
+    font: bold 5.5em/1 monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #ffb86c;
+  }
+  strong {
+    font: 7em/1.2 var(--arcade);
+    color: #bd93f9;
+  }
+  span {
+    font: 6em/1 monospace;
+  }
+}
+#boss:not([hidden]) ~ #enemy-intro:not([hidden]) {
+  left: 2%;
+  translate: none;
+}
+.arena:has(#enemy-intro:not([hidden])) #boss:not(.intro) {
+  inset-inline: 53% 2%;
+}
+#boss:not([hidden]) + #contributor,
+.arena:has(#enemy-intro:not([hidden])) #contributor {
   top: auto;
   bottom: 0.5em;
 }
