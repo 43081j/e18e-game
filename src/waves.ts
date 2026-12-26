@@ -1,3 +1,4 @@
+import { linkPackages } from './dual-package.ts';
 import { rollContributorPickup, type Contributor } from './contributor.ts';
 import { growSlop, growthInterval } from './ai-slop.ts';
 import { planWave, isBoss, activeLimit, type Spawn } from './wave-plan.ts';
@@ -9,6 +10,7 @@ import { createEnemy, type Enemy } from './enemy.ts';
 import type { Player } from './player.ts';
 import { floor } from './room.ts';
 
+const timerTolerance = 1e-9;
 const spawnInterval = 0.8;
 const introductionInterval = 1.6;
 const minimumDistance = 80;
@@ -82,15 +84,25 @@ export function createWave(number = 1) {
 
 export type Wave = ReturnType<typeof createWave>;
 
-function spawnSlopPair(wave: Wave, player: Player) {
-  // Choose the diagonal that places the nearer side's Slop farthest away.
+function spawnPair(wave: Wave, player: Player, group: 'dual' | 'slop-pair') {
+  // Use the diagonal that keeps both instances away from the player.
   const nearerLeft = player.x < middle;
   const nearerBottom = player.y >= (top + bottom) / 2;
   const leftHigh = nearerLeft === nearerBottom;
-  const high = floor.top + 8;
-  const low = floor.bottom - 8;
-  wave.spawnEnemy(left, leftHigh ? high : low, 'ai-slop');
-  wave.spawnEnemy(right, leftHigh ? low : high, 'ai-slop');
+  const inset = 8;
+  const high = floor.top + inset;
+  const low = floor.bottom - inset;
+  const a = wave.spawnEnemy(
+    left,
+    leftHigh ? high : low,
+    group === 'dual' ? 'esm' : 'ai-slop',
+  );
+  const b = wave.spawnEnemy(
+    right,
+    leftHigh ? low : high,
+    group === 'dual' ? 'commonjs' : 'ai-slop',
+  );
+  if (group === 'dual') linkPackages(a, b);
   // Send the swarm from the other diagonal.
   wave.entrance = leftHigh ? 0 : 2;
 }
@@ -98,7 +110,7 @@ function spawnSlopPair(wave: Wave, player: Player) {
 function groupSize(group: Spawn) {
   if (group === 'chain') return chainLength;
   if (group === 'swarm') return 3;
-  if (group === 'slop-pair') return 2;
+  if (group === 'slop-pair' || group === 'dual') return 2;
   return 1;
 }
 
@@ -117,8 +129,8 @@ function spawn(wave: Wave, player: Player, group: Spawn) {
     wave.spawnEnemy(x, (top + bottom) / 2, group);
     return true;
   }
-  if (group === 'slop-pair') {
-    spawnSlopPair(wave, player);
+  if (group === 'slop-pair' || group === 'dual') {
+    spawnPair(wave, player, group);
     return true;
   }
   let clearance = minimumDistance;
@@ -168,28 +180,51 @@ export function nextWave(wave: Wave, player: Player) {
   wave.delay = 0;
 }
 
-function sendRepairs(wave: Wave, player: Player) {
+function updateDual(wave: Wave, player: Player, seconds: number) {
+  for (const survivor of wave.enemies) {
+    const link = survivor.dual;
+    if (!link || link.other.health) continue;
+    link.remaining -= seconds;
+    if (link.remaining > timerTolerance) return 1;
+    const site = safeEntrance(player, survivor);
+    if (!site) return 1;
+    const revived = wave.spawnEnemy(site.x, site.y, link.other.kind);
+    linkPackages(survivor, revived);
+    break;
+  }
+  return 0;
+}
+
+function safeEntrance(
+  player: Player,
+  target: Enemy,
+  origin?: (typeof entrances)[number],
+) {
+  let best: (typeof entrances)[number] | undefined;
+  let nearest = Infinity;
+  for (const entry of entrances) {
+    if (
+      entry === origin ||
+      Math.hypot(entry.x - player.x, entry.y - player.y) < minimumDistance
+    )
+      continue;
+    const distance = Math.hypot(entry.x - target.x, entry.y - target.y);
+    if (distance >= minimumDistance && distance < nearest) {
+      nearest = distance;
+      best = entry;
+    }
+  }
+  return best;
+}
+
+function sendRepairs(wave: Wave, player: Player, limit: number) {
   for (const [bundle, origin] of wave.repairs) {
     if (!bundle.health) {
       wave.repairs.delete(bundle);
       continue;
     }
-    if (!bundle.opened || wave.enemies.length >= activeLimit(wave.number))
-      continue;
-    let best: typeof origin | undefined;
-    let nearest = Infinity;
-    for (const entry of entrances) {
-      if (
-        entry === origin ||
-        Math.hypot(entry.x - player.x, entry.y - player.y) < minimumDistance
-      )
-        continue;
-      const distance = Math.hypot(entry.x - bundle.x, entry.y - bundle.y);
-      if (distance >= minimumDistance && distance < nearest) {
-        nearest = distance;
-        best = entry;
-      }
-    }
+    if (!bundle.opened || wave.enemies.length >= limit) continue;
+    const best = safeEntrance(player, bundle, origin);
     if (!best) continue;
     wave.spawnEnemy(best.x, best.y, 'polyfill');
     wave.repairs.delete(bundle);
@@ -199,14 +234,17 @@ function sendRepairs(wave: Wave, player: Player) {
 
 export function updateWave(wave: Wave, player: Player, seconds: number) {
   wave.delay = Math.max(0, wave.delay - seconds);
+  // Reserve the missing instance's place while its timer runs.
+  const reserved = updateDual(wave, player, seconds);
+  const limit = activeLimit(wave.number) - reserved;
   if (wave.repairs.size) {
-    sendRepairs(wave, player);
+    sendRepairs(wave, player, limit);
     // Keep the opening encounter clear until the first repair or a lethal hit.
     if (wave.repairs.size && !wave.seen.has('polyfill')) return;
   }
   if (!wave.pending || wave.delay > 0) return;
   const group = wave.plan[wave.plan.length - wave.pending];
-  if (wave.enemies.length + groupSize(group) > activeLimit(wave.number)) return;
+  if (wave.enemies.length + groupSize(group) > limit) return;
   if (spawn(wave, player, group)) {
     wave.pending--;
     const opening = wave.pending === wave.plan.length - 1;

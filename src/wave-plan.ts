@@ -2,6 +2,7 @@ import { campaignStage, wavesPerAct, type BossKind } from './campaign.ts';
 
 type Group =
   | 'dependency'
+  | 'dual'
   | 'swarm'
   | 'chain'
   | 'bundle'
@@ -9,6 +10,7 @@ type Group =
   | 'ai-slop';
 const groups: readonly Group[] = [
   'dependency',
+  'dual',
   'swarm',
   'chain',
   'bundle',
@@ -21,6 +23,7 @@ export type Spawn = Group | BossKind | 'slop-pair' | 'grown-slop';
 type Threat = Exclude<Spawn, BossKind>;
 export const threatCost: Readonly<Record<Threat, number>> = {
   dependency: 1,
+  dual: 4,
   swarm: 2,
   chain: 3,
   bundle: 4,
@@ -39,6 +42,7 @@ export function isBoss(kind: Spawn): kind is BossKind {
   );
 }
 
+const firstDualWave = 11;
 const introductions: Partial<Record<number, readonly Threat[]>> = {
   1: ['dependency', 'dependency', 'dependency'],
   2: ['dependency', 'dependency', 'dependency', 'dependency'],
@@ -47,10 +51,11 @@ const introductions: Partial<Record<number, readonly Threat[]>> = {
   6: ['chain', 'dependency', 'bundle', 'dependency'],
   7: ['slop-pair', 'swarm', 'dependency', 'dependency', 'dependency'],
   8: ['repair-pair', 'swarm', 'dependency', 'chain'],
+  [firstDualWave]: ['dual', 'swarm', 'bundle', 'ai-slop', 'dependency'],
 };
 
-const lastIntroWave = 8;
-const introBudget = introductions[lastIntroWave]!.reduce(
+const budgetBaseWave = 8;
+const baseBudget = introductions[budgetBaseWave]!.reduce(
   (sum, kind) => sum + threatCost[kind],
   0,
 );
@@ -63,15 +68,19 @@ export function planWave(number: number): readonly Spawn[] {
   const intro = introductions[number];
   if (intro) return intro;
 
-  // Add one point per regular wave after the final scripted encounter.
-  const bossesSinceIntro =
-    Math.floor(number / wavesPerAct) - Math.floor(lastIntroWave / wavesPerAct);
-  let remaining = introBudget + number - lastIntroWave - bossesSinceIntro;
+  // Add one point per regular wave after the wave eight baseline.
+  const bossesSinceBase =
+    Math.floor(number / wavesPerAct) - Math.floor(budgetBaseWave / wavesPerAct);
+  let remaining = baseBudget + number - budgetBaseWave - bossesSinceBase;
   const plan: Threat[] = [];
   let previous: Group | undefined;
+  let allowDual = number >= firstDualWave;
   while (remaining > threatCost.dependency) {
     const choices = groups.filter(
-      (kind) => kind !== previous && threatCost[kind] <= remaining,
+      (kind) =>
+        kind !== previous &&
+        (kind !== 'dual' || allowDual) &&
+        threatCost[kind] <= remaining,
     );
     const group = choices[Math.floor(Math.random() * choices.length)];
     const grown =
@@ -82,6 +91,7 @@ export function planWave(number: number): readonly Spawn[] {
     const spawn = grown ? 'grown-slop' : group;
     plan.push(spawn);
     remaining -= threatCost[spawn];
+    if (group === 'dual') allowDual = false;
     previous = group;
   }
   if (remaining) plan.push('dependency');

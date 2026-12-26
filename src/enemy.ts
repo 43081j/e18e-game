@@ -25,12 +25,16 @@ import { colors, damageFlash } from './sprites/palette.ts';
 import { drawSprite } from './sprites/draw.ts';
 import * as bundle from './sprites/bundle.ts';
 import * as chain from './sprites/dependency-chain.ts';
+import { revivalTime, type DualLink } from './dual-package.ts';
+import { esm, commonJS } from './sprites/dual-package.ts';
 import * as dependency from './sprites/dependency.ts';
 import * as microdependency from './sprites/microdependency.ts';
 
 export const bundleRadius = 11;
 export const bundleHealth = 8;
 const types = {
+  esm: { health: 3, speed: 42, radius: 7, sprites: esm },
+  commonjs: { health: 3, speed: 36, radius: 7, sprites: commonJS },
   factory: { health: coreHealth, speed: 0, radius: 22, sprites: undefined },
   generator: {
     health: generatorHealth,
@@ -110,6 +114,7 @@ export function createEnemy(
     slop: kind === 'ai-slop' ? createSlop() : undefined,
     opened: false,
     infected: false,
+    dual: undefined as DualLink | undefined,
     link: undefined as Link | undefined,
     health: types[kind].health,
     maxHealth: types[kind].health,
@@ -141,8 +146,17 @@ export function damageEnemy(
     // Chains stay in head-to-tail order. The next segment now leads its own group.
     const next = enemies[index + 1];
     if (next?.link?.ahead === enemy) next.link = undefined;
-    kills.push(enemy);
     enemies.splice(index, 1);
+    // A temporary defeat is worth nothing until both instances are down.
+    if (enemy.dual) {
+      const partner = enemy.dual.other;
+      if (partner.health) {
+        partner.dual!.remaining = revivalTime;
+        return;
+      }
+      kills.push(partner);
+    }
+    kills.push(enemy);
   }
 }
 

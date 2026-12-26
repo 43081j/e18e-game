@@ -1,4 +1,5 @@
 import { campaignStage, wavesPerAct } from './campaign.ts';
+import { drawDualLinks } from './sprites/dual-package.ts';
 import { enemyIntros } from './enemy-intro.ts';
 import { readSetup } from './dev-run.ts';
 import { drawCorruption } from './sprites/cve.ts';
@@ -379,6 +380,12 @@ function showEnemyIntro(kind: Enemy['kind']) {
   intro.querySelector('span')!.textContent = hint;
   const icon = intro.querySelector('canvas')!.getContext('2d')!;
   icon.clearRect(0, 0, 26, 26);
+  if (kind === 'esm') {
+    drawEnemy(icon, createEnemy(8, 11, 'esm'));
+    drawEnemy(icon, createEnemy(18, 19, 'commonjs'));
+    intro.hidden = false;
+    return;
+  }
   const enemy = createEnemy(13, 16, kind);
   enemy.infected = kind === 'malicious';
   drawEnemy(icon, enemy);
@@ -415,6 +422,7 @@ const drawFrame = (time: number) => {
   drawHearts(context, hearts);
   drawDashTrail(context, player);
   drawLinks(context, enemies);
+  drawDualLinks(context, enemies);
   for (const enemy of enemies) drawEnemy(context, enemy);
   drawShots(context, weapon);
   if (itemEffect?.kind === 'e18e') drawCleanup(context, player, itemEffect);

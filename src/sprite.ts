@@ -216,6 +216,10 @@ enemy('The Slop Factory', () => {
 enemy('Polyfill', () =>
   drawEnemy(tile('Polyfill'), createEnemy(center, center, 'polyfill')),
 );
+enemy('Dual Package', () => {
+  drawEnemy(tile('ESM'), createEnemy(center, center, 'esm'));
+  drawEnemy(tile('CommonJS'), createEnemy(center, center, 'commonjs'));
+});
 enemy('Dependency', () => showEnemy('dependency'));
 enemy('Microdependency', () => showEnemy('microdependency'));
 enemy('Dependency Chain', () => showEnemy('chain'));
