@@ -14,15 +14,15 @@ afterEach(() => {
 });
 
 test('the first chance of a visit is wave three', () => {
-  const random = vi.spyOn(Math, 'random').mockReturnValue(0.149);
+  const random = vi.spyOn(Math, 'random').mockReturnValue(0.199);
   expect(rollPickup(2, zorroPaw)).toBeUndefined();
   expect(rollPickup(3, zorroPaw)).toBeDefined();
-  random.mockReturnValue(0.15);
+  random.mockReturnValue(0.2);
   expect(rollPickup(3, zorroPaw)).toBeUndefined();
 });
 
-test('all three contributors share a single 15% chance', () => {
-  const random = vi.spyOn(Math, 'random').mockReturnValue(0.149);
+test('all three contributors share a single 20% chance', () => {
+  const random = vi.spyOn(Math, 'random').mockReturnValue(0.199);
   const wave = createWave();
   const player = createPlayer();
   expect(rollContributorPickup(2)).toBeUndefined();
@@ -35,7 +35,7 @@ test('all three contributors share a single 15% chance', () => {
     const pickup = rollContributorPickup(3)!;
     pickup.definition.onCollect(wave, { x: 100, y: 100 }, player);
     expect(wave.contributor?.name).toBe(name);
-    random.mockReturnValueOnce(choice).mockReturnValueOnce(0.15);
+    random.mockReturnValueOnce(choice).mockReturnValueOnce(0.2);
     expect(rollContributorPickup(3)).toBeUndefined();
   }
 });

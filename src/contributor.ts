@@ -34,7 +34,7 @@ const dash = 0.16;
 
 const visit = {
   firstWave: 3,
-  chance: 0.15,
+  chance: 0.2,
   lifetime: 10,
 };
 
