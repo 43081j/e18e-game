@@ -3,6 +3,8 @@ import {
   folderHealth,
   folderRadius,
 } from './bosses/node-modules.ts';
+import { createCveBoss, cveHealth } from './bosses/cve.ts';
+import { drawCve, infectedShell, maliciousShell } from './sprites/cve.ts';
 import { createNodeBoss, nodeHealth } from './bosses/node-js.ts';
 import { drawNode, drawPolyfill } from './sprites/node-js.ts';
 import { drawFolder } from './sprites/node-modules.ts';
@@ -21,6 +23,8 @@ import * as microdependency from './sprites/microdependency.ts';
 export const bundleRadius = 11;
 export const bundleHealth = 8;
 const types = {
+  cve: { health: cveHealth, speed: 23, radius: 20, sprites: undefined },
+  malicious: { health: 3, speed: 36, radius: 7, sprites: dependency },
   node: { health: nodeHealth, speed: 19, radius: 21, sprites: undefined },
   polyfill: { health: 2, speed: 0, radius: 7, sprites: undefined },
   node_modules: {
@@ -65,13 +69,16 @@ export function createEnemy(
     stride: 0,
     kind,
     boss:
-      kind === 'node_modules'
-        ? createFolderBoss()
-        : kind === 'node'
-          ? createNodeBoss()
-          : undefined,
+      kind === 'cve'
+        ? createCveBoss()
+        : kind === 'node_modules'
+          ? createFolderBoss()
+          : kind === 'node'
+            ? createNodeBoss()
+            : undefined,
     slop: kind === 'ai-slop' ? createSlop() : undefined,
     opened: false,
+    infected: false,
     link: undefined as Link | undefined,
     health: types[kind].health,
     radius: types[kind].radius,
@@ -84,14 +91,17 @@ export type Enemy = ReturnType<typeof createEnemy>;
 export function damageEnemy(
   enemies: Enemy[],
   index: number,
-  attack: { damage: number; executeAt?: number },
+  attack: { damage: number; executeAt?: number; bypassShield?: boolean },
   kills: Enemy[],
 ) {
   const enemy = enemies[index];
+  const shielded =
+    enemy.boss?.name === 'CVE' && enemy.boss.shielded && !attack.bypassShield;
+  const damage = shielded ? attack.damage / 4 : attack.damage;
   enemy.health =
     enemy.health <= (attack.executeAt ?? 0)
       ? 0
-      : Math.max(0, enemy.health - attack.damage);
+      : Math.max(0, enemy.health - damage);
   enemy.flash = 0.08;
   if (enemy.health === 0) {
     // Chains stay in head-to-tail order. The next segment now leads its own group.
@@ -119,6 +129,7 @@ export function moveEnemy(
     return;
   }
   let speed = types[enemy.kind].speed;
+  if (enemy.infected) speed *= 1.5;
   if (enemy.slop) {
     speed = growSlop(enemy, enemy.slop, seconds, routes?.walls);
     if (!speed) return;
@@ -180,6 +191,7 @@ export function drawEnemy(ctx: CanvasRenderingContext2D, enemy: Enemy) {
   const y = Math.round(enemy.y);
   const sprites = types[enemy.kind].sprites;
   if (!sprites) {
+    if (enemy.boss?.name === 'CVE') drawCve(ctx, enemy, enemy.boss);
     if (enemy.boss?.name === 'node_modules') drawFolder(ctx, enemy, enemy.boss);
     if (enemy.boss?.name === 'Node.js') drawNode(ctx, enemy, enemy.boss);
     if (enemy.kind === 'polyfill') drawPolyfill(ctx, enemy);
@@ -188,6 +200,8 @@ export function drawEnemy(ctx: CanvasRenderingContext2D, enemy: Enemy) {
   }
   const { legs, shell } = sprites;
   let body = shell;
+  if (enemy.kind === 'malicious') body = maliciousShell;
+  if (enemy.infected) body = infectedShell;
   if (enemy.opened) body = bundle.opened;
   if (enemy.kind === 'chain' && !enemy.link) body = chain.leader;
   const left = x - shell[0].length / 2;

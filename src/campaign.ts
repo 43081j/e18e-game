@@ -1,4 +1,4 @@
-export type BossKind = 'node_modules' | 'node';
+export type BossKind = 'node_modules' | 'node' | 'cve';
 
 interface Act {
   name: string;
@@ -10,8 +10,7 @@ export const wavesPerAct = 5;
 export const acts: readonly Act[] = [
   { name: 'Dependency bloat', boss: 'node_modules' },
   { name: 'Legacy baggage', boss: 'node' },
-  // Keep the later acts playable with rematches until their bosses land.
-  { name: 'Supply chain chaos', boss: 'node_modules', plannedBoss: 'CVE' },
+  { name: 'Supply chain chaos', boss: 'cve' },
   {
     name: 'AI-generated everything',
     boss: 'node',

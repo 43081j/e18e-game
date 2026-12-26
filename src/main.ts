@@ -1,5 +1,6 @@
 import { campaignStage, wavesPerAct } from './campaign.ts';
 import { readSetup } from './dev-run.ts';
+import { drawCorruption } from './sprites/cve.ts';
 import { drawDust } from './sprites/node-js.ts';
 import { drawShockwave } from './sprites/node-modules.ts';
 import { updateBoss } from './bosses/boss.ts';
@@ -316,6 +317,7 @@ const drawFrame = (time: number) => {
   if (leader?.boss?.name === 'node_modules')
     drawShockwave(context, leader, leader.boss);
   if (leader?.boss?.name === 'Node.js') drawDust(context, leader, leader.boss);
+  if (leader?.boss?.name === 'CVE') drawCorruption(context, leader.boss);
   drawHearts(context, hearts);
   drawDashTrail(context, player);
   drawLinks(context, enemies);

@@ -24,7 +24,8 @@ export function useE18e(loadout: Loadout, enemies: Enemy[], player: Player) {
     const damage = enemy.boss
       ? Math.ceil(enemy.boss.maxHealth * 0.4)
       : enemy.health;
-    damageEnemy(enemies, i, { damage }, packages);
+    damageEnemy(enemies, i, { damage, bypassShield: true }, packages);
+    if (enemy.boss?.name === 'CVE') enemy.boss.patches.length = 0;
     if (enemy.boss?.name === 'node_modules') enemy.boss.ring = undefined;
     if (enemy.boss?.name === 'Node.js') enemy.boss.dust = undefined;
   }

@@ -1,6 +1,7 @@
 import type { Enemy } from '../enemy.ts';
 import type { Player } from '../player.ts';
 import type { Wave } from '../waves.ts';
+import { updateCve, type CveBoss } from './cve.ts';
 import { updateNode, type NodeBoss } from './node-js.ts';
 import { updateFolder, type FolderBoss } from './node-modules.ts';
 
@@ -10,7 +11,7 @@ export interface BaseBoss {
   readonly windingUp: boolean;
 }
 
-export type Boss = FolderBoss | NodeBoss;
+export type Boss = FolderBoss | NodeBoss | CveBoss;
 
 export function updateBoss(
   leader: Enemy,
@@ -20,6 +21,8 @@ export function updateBoss(
   seconds: number,
   cleaned = false,
 ) {
+  if (boss.name === 'CVE')
+    return updateCve(leader, boss, wave, player, seconds, cleaned);
   if (boss.name === 'Node.js')
     return updateNode(leader, boss, wave, player, seconds, cleaned);
   return updateFolder(leader, boss, wave, player, seconds, cleaned);

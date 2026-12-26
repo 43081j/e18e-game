@@ -186,6 +186,17 @@ enemy('Node.js', () => {
   boss.angry = true;
   drawEnemy(tile('Angry', 72), node);
 });
+enemy('CVE', () => {
+  const cve = createEnemy(36, 36, 'cve');
+  if (cve.boss?.name !== 'CVE') return;
+  drawEnemy(tile('Firewall', 72), cve);
+  cve.boss.age = 5;
+  drawEnemy(tile('Exposed', 72), cve);
+  const minion = createEnemy(center, center, 'malicious');
+  drawEnemy(tile('Malicious'), minion);
+  minion.infected = true;
+  drawEnemy(tile('Infected'), minion);
+});
 enemy('Polyfill', () =>
   drawEnemy(tile('Polyfill'), createEnemy(center, center, 'polyfill')),
 );

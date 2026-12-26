@@ -1,3 +1,4 @@
+import { summonPackage } from './summon.ts';
 import type { Enemy } from '../enemy.ts';
 import { playerRadius, type Player } from '../player.ts';
 import { floor } from '../room.ts';
@@ -41,39 +42,8 @@ export function createFolderBoss(): FolderBoss {
   };
 }
 
-const maxSummons = 4;
 const ringSpeed = 112;
 const ringWidth = 3;
-// Eject packages on the far side first so they cannot land on the player.
-function shed(
-  folder: Enemy,
-  wave: Wave,
-  player: Player,
-  kind: 'dependency' | 'microdependency',
-) {
-  if (wave.enemies.length > maxSummons) return false;
-  const away = Math.atan2(folder.y - player.y, folder.x - player.x);
-  const distance = folder.radius + 14;
-  for (const turn of [0, 1, -1, 2, -2, 3, -3, 4]) {
-    const angle = away + (turn * Math.PI) / 4;
-    const x = folder.x + Math.cos(angle) * distance;
-    const y = folder.y + Math.sin(angle) * distance;
-    if (
-      x < floor.left + 8 ||
-      x > floor.right - 8 ||
-      y < floor.top + 8 ||
-      y > floor.bottom - 8
-    )
-      continue;
-    if (Math.hypot(x - player.x, y - player.y) < 34) continue;
-    if (wave.enemies.some((enemy) => Math.hypot(x - enemy.x, y - enemy.y) < 16))
-      continue;
-    wave.spawnEnemy(x, y, kind);
-    return true;
-  }
-  return false;
-}
-
 export function updateFolder(
   folder: Enemy,
   boss: FolderBoss,
@@ -90,13 +60,13 @@ export function updateFolder(
   ) {
     boss.stage++;
     folder.radius -= 3;
-    if (!cleaned) shed(folder, wave, player, 'microdependency');
+    if (!cleaned) summonPackage(folder, wave, player, 'microdependency');
   }
   if (cleaned) boss.install = installInterval;
   boss.install -= seconds;
   if (boss.install <= 0 && !boss.windingUp) {
     boss.install = installInterval;
-    if (shed(folder, wave, player, 'dependency')) {
+    if (summonPackage(folder, wave, player, 'dependency')) {
       boss.installs++;
       if (boss.installs % 2 === 0)
         folder.health = Math.min(boss.maxHealth, folder.health + 2);
