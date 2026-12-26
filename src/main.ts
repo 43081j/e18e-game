@@ -9,7 +9,10 @@ import { drawContributor, updateContributor } from './contributor.ts';
 import { fireSlop } from './ai-slop.ts';
 import { drawEnemyShots, updateEnemyShots } from './enemy-shots.ts';
 import { drawLinks } from './dependency-chain.ts';
-import { drawCleanup, useE18e, type Cleanup } from './e18e.ts';
+import { drawCleanup } from './e18e.ts';
+import { drawDroppedBomb, updateBomb } from './bomb.ts';
+import { useItem, maxShield, type ItemEffect } from './items.ts';
+import { revert } from './sprites/items.ts';
 import {
   collectHearts,
   drawHearts,
@@ -124,7 +127,7 @@ function showVictory() {
 }
 
 function showShop() {
-  openShop(loadout, rewards.balance);
+  openShop(loadout, rewards.balance, player);
   rewardsDialog.showModal();
 }
 
@@ -211,14 +214,29 @@ for (let i = 0; i < maxHealth; i++) {
   health.append(document.createElement('span'));
 }
 
+const shield = document.querySelector<HTMLElement>('#shield')!;
+shield.ariaValueMax = String(maxShield);
+for (let i = 0; i < maxShield; i++)
+  shield.append(document.createElement('span'));
+
 function showHealth() {
+  health.parentElement!.title = `${player.health} HP · ${player.shield} shield`;
+  shield.hidden = !player.shield;
+  shield.ariaValueNow = String(player.shield);
   health.setAttribute('aria-valuenow', String(player.health));
 }
 showHealth();
 
-const cleanupLabel = document.querySelector<HTMLOutputElement>('#cleanup')!;
-let cleanup: Cleanup | undefined;
-let cleanupPressed = false;
+const backpack = document.querySelector<HTMLOutputElement>('#backpack')!;
+let startingHealth = player.health;
+let itemEffect: ItemEffect | undefined;
+let itemPressed = false;
+
+function showBackpack() {
+  backpack.hidden = !loadout.item;
+  backpack.querySelector('span')!.textContent = loadout.item ?? '';
+}
+
 let firePressed = false;
 const keys = new Set<string>();
 const controls = new Set([
@@ -246,7 +264,7 @@ let previous: number | undefined;
 
 function clearInput() {
   keys.clear();
-  cleanupPressed = false;
+  itemPressed = false;
   firePressed = false;
 }
 
@@ -300,7 +318,7 @@ window.addEventListener('keydown', (event) => {
   if (event.repeat) return;
   if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') {
     if (!wave.cleared && !wave.leader?.boss?.intro) startDash(player, keys);
-  } else if (event.code === 'KeyE') cleanupPressed = true;
+  } else if (event.code === 'KeyE') itemPressed = true;
   else if (event.code === 'KeyQ') switchGun(1 - loadout.active);
   else if (event.code === 'Digit1') switchGun(0);
   else if (event.code === 'Digit2') switchGun(1);
@@ -319,7 +337,9 @@ victory.addEventListener('cancel', (event) => event.preventDefault());
 victory.addEventListener('close', showShop);
 rewardsDialog.addEventListener('cancel', (event) => event.preventDefault());
 rewardsDialog.addEventListener('close', () => {
-  cleanupLabel.hidden = !loadout.e18e;
+  startingHealth = player.health;
+  showBackpack();
+  showHealth();
   switchGun(loadout.active);
   nextWave(wave, player);
   player.dash.cooldown = 0;
@@ -338,8 +358,9 @@ gameOver.addEventListener('close', () => {
   showWave();
   weapon = createWeapon();
   timeUntilRewards = rewardsDelay;
-  cleanup = undefined;
-  cleanupLabel.hidden = true;
+  startingHealth = player.health;
+  itemEffect = undefined;
+  showBackpack();
   switchGun(loadout.active);
   showHealth();
   resume();
@@ -373,9 +394,17 @@ const drawFrame = (time: number) => {
   drawLinks(context, enemies);
   for (const enemy of enemies) drawEnemy(context, enemy);
   drawShots(context, weapon);
-  if (cleanup) drawCleanup(context, player, cleanup);
+  if (itemEffect?.kind === 'e18e') drawCleanup(context, player, itemEffect);
+  if (itemEffect?.kind === 'Revert')
+    drawSprite(
+      context,
+      revert,
+      Math.round(player.x) - 8,
+      Math.round(player.y) - 26,
+    );
   drawEnemyShots(context, wave.shots);
   drawPlayer(context, player, weapon.gun);
+  if (itemEffect?.kind === 'Bomb') drawDroppedBomb(context, itemEffect);
   drawPickup(context, wave.pickup);
   drawContributor(context, wave.contributor);
   const name = wave.contributor?.name ?? '';
@@ -399,7 +428,7 @@ const frame: FrameRequestCallback = (time) => {
   const leader = wave.leader;
   if (leader?.boss?.intro) {
     leader.boss.intro = Math.max(0, leader.boss.intro - seconds);
-    cleanupPressed = false;
+    itemPressed = false;
     firePressed = false;
     drawFrame(time);
     frameId = requestAnimationFrame(frame);
@@ -412,22 +441,22 @@ const frame: FrameRequestCallback = (time) => {
   else rewards.elapsed += seconds;
   const { enemies, hearts } = wave;
   const initialHealth = player.health;
+  const initialShield = player.shield;
   if (!wave.cleared) updateHearts(hearts, player, seconds);
   for (const enemy of enemies) moveEnemy(enemy, player, seconds, routes);
-  if (cleanup) {
-    cleanup.remaining -= seconds;
-    if (cleanup.remaining <= 0) cleanup = undefined;
+  if (itemEffect && itemEffect.kind !== 'Bomb') {
+    itemEffect.remaining -= seconds;
+    if (itemEffect.remaining <= 0) itemEffect = undefined;
   }
   let cleaned = false;
-  if (cleanupPressed) {
-    cleanupPressed = false;
-    const effect = useE18e(loadout, enemies, player);
+  if (itemPressed) {
+    itemPressed = false;
+    const effect = useItem(loadout, wave, player, startingHealth);
     if (effect) {
-      wave.shots.length = 0;
-      cleanup = effect;
-      cleaned = true;
-      rewardKills(effect.packages);
-      cleanupLabel.hidden = true;
+      itemEffect = effect;
+      cleaned = effect.kind === 'e18e';
+      if (effect.kind === 'e18e') rewardKills(effect.packages);
+      showBackpack();
     }
   }
   const firing = !wave.cleared && (firePressed || keys.has('Space'));
@@ -438,6 +467,11 @@ const frame: FrameRequestCallback = (time) => {
   const previousGun = weapon.activeGun;
   updateWeapon(weapon, player, firing, seconds, target, enemies, walls);
   if (previousGun !== weapon.activeGun) showGun();
+  if (
+    itemEffect?.kind === 'Bomb' &&
+    updateBomb(itemEffect, wave, player, seconds, weapon.kills)
+  )
+    itemEffect = undefined;
   updateContributor(wave, player, seconds, weapon.kills);
   const hazard = leader?.boss
     ? updateBoss(leader, leader.boss, wave, player, seconds, cleaned)
@@ -457,7 +491,8 @@ const frame: FrameRequestCallback = (time) => {
   updateHealth(player, hit ?? hazard ?? findContact(enemies, player), seconds);
   if (beforeDamage !== player.health) rewards.clean = false;
   if (timeUntilRewards <= 0 && !wave.contributor) collectHearts(hearts, player);
-  if (initialHealth !== player.health) showHealth();
+  if (initialHealth !== player.health || initialShield !== player.shield)
+    showHealth();
 
   drawFrame(time);
   if (player.health === 0) {

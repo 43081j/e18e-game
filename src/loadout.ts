@@ -1,3 +1,4 @@
+import type { ActiveItem } from './items.ts';
 import { esbuild } from './sprites/esbuild.ts';
 import { knip } from './sprites/knip.ts';
 import { pnpm } from './sprites/pnpm.ts';
@@ -200,7 +201,7 @@ export function createLoadout() {
     slots: [catalogue[0]],
     active: 0,
     spent: 0,
-    e18e: false,
+    item: undefined as ActiveItem | undefined,
     offers: [] as Gun[],
   };
 }

@@ -29,6 +29,7 @@ export function createPlayer() {
     facing: { x: 0, y: 1 },
     stride: 0,
     health: maxHealth,
+    shield: 0,
     immunity: 0,
     dash: {
       remaining: 0,
@@ -57,7 +58,8 @@ export function updateHealth(
   )
     return;
 
-  player.health--;
+  if (player.shield) player.shield--;
+  else player.health--;
   player.immunity = immunityDuration;
   const dx = player.x - source.x;
   const dy = player.y - source.y;

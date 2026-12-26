@@ -96,7 +96,7 @@ test('e18e clears summons and the shockwave without removing a healthy boss', ()
   tick(0);
   expect(boss.ring).toBeDefined();
   const loadout = createLoadout();
-  loadout.e18e = true;
+  loadout.item = 'e18e';
   const effect = useE18e(loadout, wave.enemies, player);
   tick(0, true);
   expect(effect?.packages).toHaveLength(1);

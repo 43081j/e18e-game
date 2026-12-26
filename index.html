@@ -10,11 +10,14 @@
   <body>
     <main>
       <header id="hud">
-        <div id="health" role="meter" aria-label="Health" aria-valuemin="0"></div>
+        <div class="hearts">
+          <div id="health" role="meter" aria-label="Health" aria-valuemin="0"></div>
+          <div id="shield" role="meter" aria-label="Shield" aria-valuemin="0" hidden></div>
+        </div>
         <div id="dash" role="meter" aria-label="Dash readiness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" title="Shift to dash">Dash</div>
         <div class="weapons">
           <output id="equipped"><kbd></kbd><span></span></output>
-          <output id="cleanup" hidden><kbd>E</kbd>e18e</output>
+          <output id="backpack" hidden><kbd>E</kbd><span></span></output>
         </div>
         <output id="balance" aria-label="KB saved"></output>
         <output id="wave"></output>
@@ -24,7 +27,7 @@
         <canvas
           width="384"
           height="224"
-          aria-label="Server room. Move with WASD or the arrow keys. Press Shift to dash. Hold Space to fire. Switch weapons with Q or 1 and 2. Press E to use e18e."
+          aria-label="Server room. Move with WASD or the arrow keys. Press Shift to dash. Hold Space to fire. Switch weapons with Q or 1 and 2. Press E to use your backpack item."
         ></canvas>
         <div id="boss" hidden>
           <span></span>
@@ -46,7 +49,7 @@
         <dt>Fire ahead</dt><dd>Hold <kbd>Space</kbd></dd>
         <dt>Dash</dt><dd><kbd>Shift</kbd></dd>
         <dt>Switch weapon</dt><dd><kbd>Q</kbd> or <kbd>1</kbd> <kbd>2</kbd></dd>
-        <dt>e18e bomb</dt><dd><kbd>E</kbd></dd>
+        <dt>Use item</dt><dd><kbd>E</kbd></dd>
         <dt>Pause</dt><dd><kbd>Esc</kbd> or <kbd>P</kbd></dd>
       </dl>
       <form method="dialog">
@@ -119,25 +122,36 @@
             <dt>Total saved</dt>
             <dd id="funds"></dd>
           </dl>
+          <h2 class="pack-title">Backpack</h2>
+          <dl>
+            <dt>Shield</dt><dd id="shield-status"></dd>
+            <dt>Active item</dt><dd id="item-status"></dd>
+          </dl>
         </section>
         <section class="shop">
-          <div class="shop-heading">
-            <h2>Weapon shop</h2>
-            <div class="bars" aria-hidden="true">
-              <span title="Damage">DMG</span>
-              <span title="Fire rate">Rate</span>
-              <span title="Velocity">Vel</span>
-              <span title="Mobility">Mob</span>
-            </div>
+          <div class="shop-tabs" role="group" aria-label="Shop category">
+            <label><input type="radio" name="category" id="weapons-tab" checked />Weapons</label>
+            <label><input type="radio" name="category" id="items-tab" />Items</label>
           </div>
-          <div id="offers"></div>
-          <div id="special">
-            <div class="gun-details">
-              <strong>e18e</strong>
-              <small>Single-use bomb</small>
+          <div class="panels">
+            <div id="weapons-panel">
+              <div class="shop-heading">
+                <h2>This wave</h2>
+                <div class="bars" aria-hidden="true">
+                  <span title="Damage">DMG</span>
+                  <span title="Fire rate">Rate</span>
+                  <span title="Velocity">Vel</span>
+                  <span title="Mobility">Mob</span>
+                </div>
+              </div>
+              <div id="offers"></div>
             </div>
-            <small>E clears enemies, hits bosses for 40%</small>
-            <button type="button"></button>
+            <div id="items-panel">
+              <h2>Passive</h2>
+              <div id="passives"></div>
+              <h2>Active <small>One slot · Press E to use</small></h2>
+              <div id="items"></div>
+            </div>
           </div>
           <h2>Equipped</h2>
           <div id="stats"></div>

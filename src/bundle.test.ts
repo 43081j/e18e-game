@@ -70,7 +70,7 @@ test('lethal damage crossing both thresholds releases four, but e18e bypasses sp
   updateWeapon(weapon, player, true, 0, undefined, enemies);
   expect(enemies).toHaveLength(4);
   const loadout = createLoadout();
-  loadout.e18e = true;
+  loadout.item = 'e18e';
   enemies.push(createEnemy(80, 80, 'bundle'));
   useE18e(loadout, enemies, player);
   updateWeapon(weapon, player, false, 0.05, undefined, enemies);

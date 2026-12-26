@@ -101,7 +101,7 @@ export function drawCooper(
   ctx.restore();
 }
 
-const bomb = [
+export const bomb = [
   '.....00000.....',
   '....0ggggg0....',
   '...000000000...',

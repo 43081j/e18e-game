@@ -108,7 +108,7 @@ test('cleanup dispels dust and patches, and the boss cannot be revived after dea
   attack('cough');
   attack('repair');
   const loadout = createLoadout();
-  loadout.e18e = true;
+  loadout.item = 'e18e';
   const effect = useE18e(loadout, wave.enemies, player);
   tick(0, true);
   expect(effect?.packages).toHaveLength(2);

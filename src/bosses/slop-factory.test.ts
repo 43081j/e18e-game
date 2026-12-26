@@ -126,7 +126,7 @@ test.each([
     if (left) hit(boss.left, left);
     if (right) hit(boss.right, right);
     const loadout = createLoadout();
-    loadout.e18e = true;
+    loadout.item = 'e18e';
     useE18e(loadout, wave.enemies, player);
     expect(core.health + boss.left.health + boss.right.health).toBe(
       0.6 * boss.maxHealth - left - right,

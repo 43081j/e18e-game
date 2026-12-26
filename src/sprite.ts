@@ -5,6 +5,7 @@ import { drawHearts } from './hearts.ts';
 import { catalogue, type Gun } from './loadout.ts';
 import { createPlayer, drawPlayer } from './player.ts';
 import { drawSprite } from './sprites/draw.ts';
+import { shield, revert } from './sprites/items.ts';
 import { e18eLogo } from './sprites/e18e.ts';
 import { drawPackage } from './sprites/pnpm.ts';
 import { drawLogo, drawThrow, svelte } from './sprites/rich-harris.ts';
@@ -227,6 +228,8 @@ item('Paw', () => still('Paw', paw));
 item('Heart', () =>
   drawHearts(tile('Heart'), [{ x: center, y: center, remaining: 8 }]),
 );
+item('Shield', () => still('Shield', shield));
+item('Revert', () => still('Revert', revert));
 item('e18e', () => still('e18e', e18eLogo));
 item('Svelte', () => {
   still('Pickup', svelte);

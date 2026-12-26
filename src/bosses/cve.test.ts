@@ -83,7 +83,7 @@ test('e18e bypasses the firewall and purges active corruption and summons', () =
   tick(1.6);
   expect(tick(1)).toBeDefined();
   const loadout = createLoadout();
-  loadout.e18e = true;
+  loadout.item = 'e18e';
   useE18e(loadout, wave.enemies, player);
   expect(tick(0, true)).toBeUndefined();
   expect(leader.health).toBe(boss.maxHealth * 0.6);

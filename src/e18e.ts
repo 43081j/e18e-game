@@ -5,19 +5,11 @@ import { drawSprite } from './sprites/draw.ts';
 import { e18eLogo } from './sprites/e18e.ts';
 import { colors } from './sprites/palette.ts';
 
-export const e18ePrice = 500;
 const duration = 0.42;
 
-export function buyE18e(loadout: Loadout, saved: number) {
-  if (loadout.e18e || saved - loadout.spent < e18ePrice) return false;
-  loadout.spent += e18ePrice;
-  loadout.e18e = true;
-  return true;
-}
-
 export function useE18e(loadout: Loadout, enemies: Enemy[], player: Player) {
-  if (!loadout.e18e || !enemies.length) return undefined;
-  loadout.e18e = false;
+  if (loadout.item !== 'e18e' || !enemies.length) return undefined;
+  loadout.item = undefined;
   const packages: Enemy[] = [];
   const boss = enemies[0].boss;
   // Split one boss payout across the generators, carrying excess into the core.

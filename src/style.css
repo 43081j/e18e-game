@@ -153,7 +153,7 @@ canvas {
 
 #hud #pause {
   font-size: inherit;
-  width: 13em;
+  flex: 0 0 13em;
   padding: 0;
   color: #8be9fd;
 }
@@ -170,7 +170,17 @@ body:has(#menu[open]) .arena * {
   animation-play-state: paused;
 }
 
-#health {
+#hud .hearts {
+  display: grid;
+  place-content: center;
+}
+#shield {
+  --heart: #8be9fd;
+  --empty: transparent;
+}
+.hearts > div:not([hidden]) {
+  grid-area: 1 / 1;
+  display: flex;
   --health: attr(aria-valuenow type(<integer>));
   gap: 2em;
 }
@@ -199,7 +209,7 @@ body:has(#menu[open]) .arena * {
   color: #8be9fd;
 }
 
-#hud:has(#cleanup:not([hidden])) {
+#hud:has(#backpack:not([hidden])) {
   --text-size: calc(6 * var(--pixel));
 }
 
@@ -217,7 +227,7 @@ body:has(#menu[open]) .arena * {
   font-size: calc(6 * var(--pixel));
 }
 
-#hud:has(#cleanup[hidden]) #balance::after {
+#hud:has(#backpack[hidden]) #balance::after {
   content: ' saved';
   white-space: pre;
 }
@@ -246,11 +256,11 @@ body:has(#menu[open]) .arena * {
   box-shadow: 0 var(--pixel) #7951af;
 }
 
-#cleanup {
+#backpack {
   color: #50fa7b;
 }
 
-#cleanup kbd {
+#backpack kbd {
   background: #50fa7b;
   box-shadow: 0 var(--pixel) #398358;
 }
@@ -267,11 +277,15 @@ body:has(#menu[open]) .arena * {
   height: 100%;
 }
 
-#health span {
+.hearts span {
   --filled: clamp(0, var(--health) - sibling-index() + 1, 1);
   width: 9em;
   height: 8em;
-  background: color-mix(in srgb, #ff5555 calc(var(--filled) * 100%), #44475a);
+  background: color-mix(
+    in srgb,
+    var(--heart, #ff5555) calc(var(--filled) * 100%),
+    var(--empty, #44475a)
+  );
   mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 8'><path d='M0 1h1V0h3v1h1V0h3v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0Z'/></svg>")
     center / contain no-repeat;
 }
@@ -586,7 +600,7 @@ dialog form > button {
 }
 .shop-heading,
 #offers > div,
-#special,
+:is(#passives, #items) > div,
 #stats {
   display: grid;
   grid-template-columns: 3em minmax(9em, 1fr) 42% 5em;
@@ -704,15 +718,91 @@ meter::-moz-meter-bar {
 #offers:empty {
   display: none;
 }
-#special {
+#rewards .pack-title {
+  margin-top: 1.6em;
+}
+#item-status {
   color: #50fa7b;
+}
+#shield-status {
+  color: #8be9fd;
+}
+.shop-tabs {
+  display: flex;
+  gap: 0.4em;
+  margin-bottom: 0.35em;
+}
+.shop-tabs label {
+  flex: 1;
+  cursor: pointer;
+  text-align: center;
+  background: #1c1d29;
+  color: #c7c9dc;
+  font: 0.72em/1.4 var(--arcade);
+  text-transform: uppercase;
+  padding: 0.8em;
+  border-bottom: 3px solid #44475a;
+}
+.shop-tabs label:has(:checked) {
+  background: #44475a;
+  color: #8be9fd;
   border-color: currentColor;
 }
-#special canvas {
-  zoom: 1;
+.shop-tabs label:hover {
+  color: #bd93f9;
 }
-#special button:enabled:not(:hover) {
-  background: #50fa7b;
+.shop-tabs input {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.shop-tabs label:has(:focus-visible) {
+  outline: 2px dashed white;
+}
+.panels {
+  display: grid;
+}
+#weapons-panel {
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+#offers:has(> :nth-child(3)) {
+  align-content: stretch;
+}
+.panels > div {
+  grid-area: 1 / 1;
+}
+.shop:has(#weapons-tab:checked) #items-panel,
+.shop:has(#items-tab:checked) #weapons-panel {
+  visibility: hidden;
+}
+#items-panel,
+#items {
+  display: grid;
+  align-content: start;
+  gap: 0.4em;
+}
+#items-panel > h2:not(:first-child) {
+  margin-top: 0.4em;
+}
+#items-panel h2 small {
+  font: normal 1.1em monospace;
+  letter-spacing: normal;
+  text-transform: none;
+}
+#items-panel :is(#passives, #items) > div {
+  grid-template-columns: 3em 1fr 10ch;
+  padding-block: 0.4em;
+}
+#items-panel button {
+  white-space: nowrap;
+}
+#items-panel div small {
+  display: block;
+}
+#items-panel canvas {
+  zoom: 1;
+  max-height: 1.6em;
+  width: 1.6em;
 }
 .slots,
 .slots label {
@@ -744,6 +834,13 @@ meter::-moz-meter-bar {
     margin: 0.75em 0;
     grid-template-columns: 1fr;
   }
+  #rewards .pack-title {
+    margin-top: 0.75em;
+  }
+  #rewards .pack-title + dl {
+    grid-template-columns: auto 1fr auto 1fr;
+    column-gap: 1em;
+  }
   #rewards dl {
     row-gap: 0.3em;
     margin-top: 0.6em;
@@ -765,13 +862,12 @@ meter::-moz-meter-bar {
   }
   .shop-heading,
   #offers > div,
-  #special,
+  :is(#passives, #items) > div,
   #stats {
     grid-template-columns: 3em 1fr 5em;
     row-gap: 0.4em;
   }
-  .bars,
-  #special > small {
+  .bars {
     grid-column: 1/-1;
     grid-row: 2;
   }
@@ -791,7 +887,7 @@ meter::-moz-meter-bar {
     padding: 0.55em 0;
   }
   #offers > div,
-  #special,
+  :is(#passives, #items) > div,
   #stats {
     padding-block: 0.25em;
   }

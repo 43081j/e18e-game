@@ -1,6 +1,6 @@
 import { drawSprite } from './sprites/draw.ts';
-import { e18eLogo } from './sprites/e18e.ts';
-import { buyE18e, e18ePrice } from './e18e.ts';
+import { items, itemPrice, purchaseItem, maxShield } from './items.ts';
+import type { Player } from './player.ts';
 import {
   catalogue,
   equip,
@@ -10,7 +10,10 @@ import {
   type Loadout,
 } from './loadout.ts';
 
-const special = document.querySelector<HTMLButtonElement>('#special button')!;
+const passives = document.querySelector('#passives')!;
+const activeItems = document.querySelector('#items')!;
+const itemStatus = document.querySelector('#item-status')!;
+const shieldStatus = document.querySelector('#shield-status')!;
 const offers = document.querySelector('#offers')!;
 const budget = document.querySelector('#budget')!;
 const slots = document.querySelectorAll<HTMLSelectElement>('#loadout select');
@@ -48,8 +51,6 @@ function icon(rows: string[], accent?: string) {
   return canvas;
 }
 
-special.parentElement!.prepend(icon(e18eLogo));
-
 function details(gun: Gun) {
   const info = document.createElement('div');
   info.className = 'gun-details';
@@ -86,7 +87,7 @@ function details(gun: Gun) {
   return [icon(gun.sprites.right.rows, gun.color), info, bars];
 }
 
-export function openShop(loadout: Loadout, saved: number) {
+export function openShop(loadout: Loadout, saved: number, player: Player) {
   rollOffers(loadout);
   const events = new AbortController();
   document
@@ -102,13 +103,30 @@ export function openShop(loadout: Loadout, saved: number) {
       { signal: events.signal },
     );
   }
-  special.addEventListener(
-    'click',
-    () => {
-      if (buyE18e(loadout, saved)) refresh();
-    },
-    { signal: events.signal },
-  );
+  document.querySelector<HTMLInputElement>(
+    loadout.offers.length ? '#weapons-tab' : '#items-tab',
+  )!.checked = true;
+  passives.replaceChildren();
+  activeItems.replaceChildren();
+  const itemButtons: HTMLButtonElement[] = [];
+  for (const item of items) {
+    const row = document.createElement('div');
+    const info = document.createElement('div');
+    const title = document.createElement('strong');
+    const effect = document.createElement('small');
+    const buy = document.createElement('button');
+    title.textContent = item.name;
+    title.style.color = item.color;
+    effect.textContent = item.description;
+    info.append(title, effect);
+    buy.addEventListener('click', () => {
+      if (purchaseItem(loadout, player, item, saved)) refresh();
+    });
+    itemButtons.push(buy);
+    row.append(icon(item.sprite), info, buy);
+    const panel = item.name === 'Shield' ? passives : activeItems;
+    panel.append(row);
+  }
   offers.replaceChildren();
   for (const gun of loadout.offers) {
     const row = document.createElement('div');
@@ -120,14 +138,29 @@ export function openShop(loadout: Loadout, saved: number) {
     row.append(...details(gun), buy);
     offers.append(row);
   }
+  if (!loadout.offers.length) offers.textContent = 'All weapons owned.';
   function refresh() {
     const available = saved - loadout.spent;
-    special.disabled = loadout.e18e || available < e18ePrice;
-    special.textContent = loadout.e18e ? 'Ready' : `${e18ePrice} KB`;
-    special.setAttribute(
-      'aria-label',
-      loadout.e18e ? 'e18e ready' : `Buy e18e for ${e18ePrice} KB`,
-    );
+    shieldStatus.textContent = `${player.shield} / ${maxShield}`;
+    itemStatus.textContent = loadout.item ?? 'Empty';
+    for (const [i, item] of items.entries()) {
+      const button = itemButtons[i];
+      const price = itemPrice(item, player);
+      let status = '';
+      if (item.name === 'Shield') {
+        if (!price) status = 'Full';
+      } else if (loadout.item) {
+        status = loadout.item === item.name ? 'Ready' : 'Slot full';
+      }
+      button.textContent = status || `${price} KB`;
+      button.disabled = !!status || price > available;
+      button.setAttribute(
+        'aria-label',
+        status
+          ? `${item.name} · ${status}`
+          : `Buy ${item.name} for ${price} KB`,
+      );
+    }
     budget.textContent = `${available} KB`;
     const buttons = offers.querySelectorAll('button');
     for (const [i, gun] of loadout.offers.entries()) {
