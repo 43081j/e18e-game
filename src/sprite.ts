@@ -216,6 +216,10 @@ enemy('The Slop Factory', () => {
 enemy('Polyfill', () =>
   drawEnemy(tile('Polyfill'), createEnemy(center, center, 'polyfill')),
 );
+enemy('Hallucination', () => {
+  drawEnemy(tile('Original'), createEnemy(center, center, 'hallucination'));
+  drawEnemy(tile('Copy'), createEnemy(center, center, 'illusion'));
+});
 enemy('Dual Package', () => {
   drawEnemy(tile('ESM'), createEnemy(center, center, 'esm'));
   drawEnemy(tile('CommonJS'), createEnemy(center, center, 'commonjs'));

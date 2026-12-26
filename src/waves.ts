@@ -1,3 +1,4 @@
+import { updateHallucination } from './hallucination.ts';
 import { linkPackages } from './dual-package.ts';
 import { rollContributorPickup, type Contributor } from './contributor.ts';
 import { growSlop, growthInterval } from './ai-slop.ts';
@@ -242,8 +243,12 @@ export function updateWave(wave: Wave, player: Player, seconds: number) {
     // Keep the opening encounter clear until the first repair or a lethal hit.
     if (wave.repairs.size && !wave.seen.has('polyfill')) return;
   }
-  if (!wave.pending || wave.delay > 0) return;
   const group = wave.plan[wave.plan.length - wave.pending];
+  if (wave.seen.has('hallucination')) {
+    const space = limit - (wave.pending ? groupSize(group) : 0);
+    updateHallucination(wave, player, seconds, space);
+  }
+  if (!wave.pending || wave.delay > 0) return;
   if (wave.enemies.length + groupSize(group) > limit) return;
   if (spawn(wave, player, group)) {
     wave.pending--;

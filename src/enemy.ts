@@ -23,6 +23,7 @@ import { playerRadius, type Player } from './player.ts';
 import { floor } from './room.ts';
 import { colors, damageFlash } from './sprites/palette.ts';
 import { drawSprite } from './sprites/draw.ts';
+import { drawHallucination } from './sprites/hallucination.ts';
 import * as bundle from './sprites/bundle.ts';
 import * as chain from './sprites/dependency-chain.ts';
 import { revivalTime, type DualLink } from './dual-package.ts';
@@ -33,6 +34,8 @@ import * as microdependency from './sprites/microdependency.ts';
 export const bundleRadius = 11;
 export const bundleHealth = 8;
 const types = {
+  hallucination: { health: 6, speed: 32, radius: 7, sprites: undefined },
+  illusion: { health: 1, speed: 44, radius: 7, sprites: undefined },
   esm: { health: 3, speed: 42, radius: 7, sprites: esm },
   commonjs: { health: 3, speed: 36, radius: 7, sprites: commonJS },
   factory: { health: coreHealth, speed: 0, radius: 22, sprites: undefined },
@@ -112,6 +115,8 @@ export function createEnemy(
       return this.boss?.name === 'The Slop Factory' && this.boss.locked;
     },
     slop: kind === 'ai-slop' ? createSlop() : undefined,
+    hallucination:
+      kind === 'hallucination' ? { age: 0, nextCopy: 1.2 } : undefined,
     opened: false,
     infected: false,
     dual: undefined as DualLink | undefined,
@@ -147,6 +152,14 @@ export function damageEnemy(
     const next = enemies[index + 1];
     if (next?.link?.ahead === enemy) next.link = undefined;
     enemies.splice(index, 1);
+    if (enemy.kind === 'illusion') return;
+    if (enemy.kind === 'hallucination') {
+      // Copies are appended after their source, preserving reverse attack iteration.
+      for (let i = enemies.length - 1; i >= index; i--) {
+        if (enemies[i].hallucination === enemy.hallucination)
+          enemies.splice(i, 1);
+      }
+    }
     // A temporary defeat is worth nothing until both instances are down.
     if (enemy.dual) {
       const partner = enemy.dual.other;
@@ -252,6 +265,8 @@ export function drawEnemy(ctx: CanvasRenderingContext2D, enemy: Enemy) {
     if (enemy.boss?.name === 'node_modules') drawFolder(ctx, enemy, enemy.boss);
     if (enemy.boss?.name === 'Node.js 0.8') drawNode(ctx, enemy, enemy.boss);
     if (enemy.kind === 'polyfill') drawPolyfill(ctx, enemy);
+    if (enemy.kind === 'hallucination' || enemy.kind === 'illusion')
+      drawHallucination(ctx, enemy);
     if (enemy.slop) drawSlop(ctx, enemy, enemy.slop);
     return;
   }

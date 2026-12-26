@@ -6,6 +6,10 @@ export interface EnemyIntro {
 }
 
 export const enemyIntros: Partial<Record<Enemy['kind'], EnemyIntro>> = {
+  hallucination: {
+    name: 'Hallucination',
+    hint: 'Kill the starred one to erase copies.',
+  },
   esm: {
     name: 'Dual Package',
     hint: 'Same package. Two instances. Kill both.',

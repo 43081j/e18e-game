@@ -3,6 +3,7 @@ import { campaignStage, wavesPerAct, type BossKind } from './campaign.ts';
 type Group =
   | 'dependency'
   | 'dual'
+  | 'hallucination'
   | 'swarm'
   | 'chain'
   | 'bundle'
@@ -11,6 +12,7 @@ type Group =
 const groups: readonly Group[] = [
   'dependency',
   'dual',
+  'hallucination',
   'swarm',
   'chain',
   'bundle',
@@ -24,6 +26,7 @@ type Threat = Exclude<Spawn, BossKind>;
 export const threatCost: Readonly<Record<Threat, number>> = {
   dependency: 1,
   dual: 4,
+  hallucination: 4,
   swarm: 2,
   chain: 3,
   bundle: 4,
@@ -43,6 +46,7 @@ export function isBoss(kind: Spawn): kind is BossKind {
 }
 
 const firstDualWave = 11;
+const firstHallucinationWave = 16;
 const introductions: Partial<Record<number, readonly Threat[]>> = {
   1: ['dependency', 'dependency', 'dependency'],
   2: ['dependency', 'dependency', 'dependency', 'dependency'],
@@ -51,6 +55,14 @@ const introductions: Partial<Record<number, readonly Threat[]>> = {
   6: ['chain', 'dependency', 'bundle', 'dependency'],
   7: ['slop-pair', 'swarm', 'dependency', 'dependency', 'dependency'],
   8: ['repair-pair', 'swarm', 'dependency', 'chain'],
+  [firstHallucinationWave]: [
+    'hallucination',
+    'dependency',
+    'swarm',
+    'ai-slop',
+    'bundle',
+    'dual',
+  ],
   [firstDualWave]: ['dual', 'swarm', 'bundle', 'ai-slop', 'dependency'],
 };
 
@@ -75,11 +87,13 @@ export function planWave(number: number): readonly Spawn[] {
   const plan: Threat[] = [];
   let previous: Group | undefined;
   let allowDual = number >= firstDualWave;
+  let allowHallucination = number >= firstHallucinationWave;
   while (remaining > threatCost.dependency) {
     const choices = groups.filter(
       (kind) =>
         kind !== previous &&
         (kind !== 'dual' || allowDual) &&
+        (kind !== 'hallucination' || allowHallucination) &&
         threatCost[kind] <= remaining,
     );
     const group = choices[Math.floor(Math.random() * choices.length)];
@@ -92,6 +106,7 @@ export function planWave(number: number): readonly Spawn[] {
     plan.push(spawn);
     remaining -= threatCost[spawn];
     if (group === 'dual') allowDual = false;
+    if (group === 'hallucination') allowHallucination = false;
     previous = group;
   }
   if (remaining) plan.push('dependency');
