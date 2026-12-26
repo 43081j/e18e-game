@@ -986,3 +986,206 @@ meter::-moz-meter-bar {
   background: #151520;
   white-space: nowrap;
 }
+
+#touch,
+.touch-hint {
+  display: none;
+}
+
+#rotate {
+  padding: 1.5em;
+  font: 0.85rem/1.8 var(--arcade);
+  color: #8be9fd;
+}
+#rotate::backdrop {
+  background: #101019;
+}
+
+@media (pointer: coarse) and (orientation: landscape) {
+  body {
+    --left: env(safe-area-inset-left);
+    --right: env(safe-area-inset-right);
+    --safe-width: calc(100vw - var(--left) - var(--right));
+    overflow: hidden;
+    overscroll-behavior: none;
+    -webkit-text-size-adjust: 100%;
+  }
+  main {
+    width: min(var(--fit), var(--safe-width));
+    touch-action: none;
+  }
+  #hud #pause {
+    position: relative;
+    flex-basis: 18em;
+  }
+  #pause::after {
+    content: '';
+    position: absolute;
+    inset: -8px -6px -14px;
+  }
+  #hud #backpack kbd,
+  #menu dl,
+  .keyboard-hint {
+    display: none;
+  }
+  #menu canvas {
+    width: min(100%, 60dvh, 339px);
+    max-height: none;
+  }
+  #menu .touch-hint {
+    display: block;
+    padding: 0.6em;
+    background: var(--shadow);
+    color: #8be9fd;
+  }
+  #menu button {
+    min-height: 44px;
+  }
+  dialog {
+    max-width: calc(var(--safe-width) - 6rem);
+    max-height: 88dvh;
+    overscroll-behavior: contain;
+  }
+  #menu,
+  #rewards {
+    max-width: calc(var(--safe-width) - 20px);
+  }
+  #rewards {
+    padding: 0.75em;
+    scrollbar-width: thin;
+  }
+  #rewards .columns {
+    margin-block: 0.5em 0;
+    padding-block: 0.5em;
+    gap: 1em;
+    border-bottom: 0;
+  }
+  .shop:has(#weapons-tab:checked) #items-panel,
+  .shop:has(#items-tab:checked) #weapons-panel {
+    display: none;
+  }
+  .shop button,
+  .shop-tabs label,
+  #loadout button {
+    box-sizing: border-box;
+    min-height: 36px;
+  }
+  #rewards :is(#offers, #passives, #items) > div,
+  #stats {
+    padding-block: 0.2em;
+  }
+  @media (width >= 620px) {
+    #rewards .columns {
+      grid-template-columns: 14em 1fr;
+    }
+    #rewards .pack-title + dl {
+      grid-template-columns: 1fr auto;
+    }
+    #rewards dl {
+      row-gap: 0.55em;
+      margin-top: 0.7em;
+    }
+    .shop-heading,
+    #offers > div,
+    #stats {
+      grid-template-columns: 2.5em 1fr 32% 5em;
+    }
+  }
+  #loadout {
+    position: sticky;
+    bottom: -0.8em;
+    background: var(--panel);
+    padding-block: 0.6em;
+    border-top: 2px solid #44475a;
+  }
+  #touch {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    --gap: clamp(14px, 3vw, 40px);
+    --bottom: max(7dvh, env(safe-area-inset-bottom) + 10px);
+  }
+  body:not(:has(dialog[open])) #touch {
+    display: block;
+  }
+  #move-zone {
+    position: absolute;
+    inset: 10% 50% 0 0;
+    pointer-events: auto;
+    touch-action: none;
+  }
+  #stick {
+    position: fixed;
+    left: calc(max(var(--left), var(--gap)) + 50px);
+    top: calc(100dvh - var(--bottom) - 55px);
+    translate: -50% -50%;
+    width: 96px;
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    background: #15152080;
+    border: 3px solid #bd93f980;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  #stick:not([style]) {
+    opacity: 0.65;
+  }
+  #stick::after {
+    content: '';
+    width: 38px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #bd93f9a6;
+    box-shadow:
+      inset 0 -4px #7951afaa,
+      inset 0 3px #f8f8f255;
+    translate: var(--x, 0) var(--y, 0);
+  }
+  #actions {
+    position: absolute;
+    right: max(var(--right), var(--gap));
+    bottom: var(--bottom);
+    display: grid;
+    grid-template-columns: auto auto;
+    place-items: center;
+    gap: 10px;
+  }
+  #actions button {
+    pointer-events: auto;
+    touch-action: none;
+    color: #bd93f9;
+    background: #151520aa;
+    font: 10px var(--arcade);
+    padding: 0;
+    width: clamp(56px, 16dvh, 76px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 3px solid currentColor;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+  #actions #fire {
+    color: #8be9fd;
+    width: clamp(76px, 23dvh, 104px);
+    font-size: 13px;
+    background: #214959cc;
+  }
+  #actions #touch-item {
+    color: #50fa7b;
+  }
+  #actions #touch-dash {
+    color: #ffb86c;
+  }
+  #actions button:disabled {
+    visibility: hidden;
+  }
+  #actions button:enabled:active {
+    background: #44475a;
+    opacity: 1;
+  }
+}

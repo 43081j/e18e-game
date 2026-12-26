@@ -1,20 +1,20 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>e18e - The Game</title>
-    <meta name="description" content="Fight through waves of dependency bloat with some occasional help from friends." />
-    <link rel="canonical" href="https://43081j.com/e18e-game/" />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://43081j.com/e18e-game/" />
-    <meta property="og:title" content="e18e - The Game" />
-    <meta property="og:description" content="Your node_modules folder is fighting back. Blast through waves of dependencies and AI slop to clean up the ecosystem." />
-    <meta property="og:image" content="https://43081j.com/e18e-game/og.png" />
-    <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <link rel="stylesheet" href="/src/style.css" />
+    <meta name="description" content="Fight through waves of dependency bloat with some occasional help from friends.">
+    <link rel="canonical" href="https://43081j.com/e18e-game/">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://43081j.com/e18e-game/">
+    <meta property="og:title" content="e18e - The Game">
+    <meta property="og:description" content="Your node_modules folder is fighting back. Blast through waves of dependencies and AI slop to clean up the ecosystem.">
+    <meta property="og:image" content="https://43081j.com/e18e-game/og.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <link rel="stylesheet" href="/src/style.css">
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
@@ -55,11 +55,22 @@
         </div>
       </div>
     </main>
+    <div id="touch">
+      <div id="move-zone"><div id="stick"></div></div>
+      <div id="actions">
+        <button id="touch-swap" disabled>Swap</button>
+        <button id="touch-item" disabled>Item</button>
+        <button id="touch-dash">Dash</button>
+        <button id="fire">Fire</button>
+      </div>
+    </div>
+    <dialog id="rotate">Rotate your device to play</dialog>
     <dialog id="menu" aria-labelledby="menu-title">
       <h1 id="menu-title">
         <canvas width="113" height="31" aria-label="e18e">e18e</canvas>
       </h1>
-      <p>Clear 20 waves of dependency bloat.<br />Spend saved KB on weapons between waves.</p>
+      <p>Clear 20 waves of dependency bloat.<br>Spend saved KB on weapons between waves.</p>
+      <p class="touch-hint">Drag on the left to move and aim.<br>Hold Fire on the right to shoot.</p>
       <dl>
         <dt>Move</dt><dd><kbd>WASD</kbd> or <kbd>← ↑ ↓ →</kbd></dd>
         <dt>Fire ahead</dt><dd>Hold <kbd>Space</kbd></dd>
@@ -146,8 +157,8 @@
         </section>
         <section class="shop">
           <div class="shop-tabs" role="group" aria-label="Shop category">
-            <label><input type="radio" name="category" id="weapons-tab" checked />Weapons</label>
-            <label><input type="radio" name="category" id="items-tab" />Items</label>
+            <label><input type="radio" name="category" id="weapons-tab" checked>Weapons</label>
+            <label><input type="radio" name="category" id="items-tab">Items</label>
           </div>
           <div class="panels">
             <div id="weapons-panel">
@@ -165,7 +176,7 @@
             <div id="items-panel">
               <h2>Passive</h2>
               <div id="passives"></div>
-              <h2>Active <small>One slot · Press E to use</small></h2>
+              <h2>Active <small>One slot<span class="keyboard-hint"> · Press E to use</span></small></h2>
               <div id="items"></div>
             </div>
           </div>
@@ -178,7 +189,7 @@
           <label>1 <select aria-label="Weapon slot 1"></select></label>
           <label>2 <select aria-label="Weapon slot 2"></select></label>
         </div>
-        <small>Q to switch</small>
+        <small class="keyboard-hint">Q to switch</small>
         <button autofocus>Next wave</button>
       </form>
     </dialog>

@@ -3,6 +3,7 @@ import type { Enemy } from './enemy.ts';
 export interface EnemyIntro {
   name: string;
   hint: string;
+  touchHint?: string;
 }
 
 export const enemyIntros: Partial<Record<Enemy['kind'], EnemyIntro>> = {
@@ -17,6 +18,7 @@ export const enemyIntros: Partial<Record<Enemy['kind'], EnemyIntro>> = {
   dependency: {
     name: 'Dependency',
     hint: 'Face it and hold Space to fire.',
+    touchHint: 'Face it and hold Fire to shoot.',
   },
   microdependency: {
     name: 'Microdependencies',

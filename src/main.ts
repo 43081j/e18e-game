@@ -1,3 +1,4 @@
+import { bindTouchControls } from './touch.ts';
 import { campaignStage, wavesPerAct } from './campaign.ts';
 import { drawDualLinks } from './sprites/dual-package.ts';
 import { enemyIntros } from './enemy-intro.ts';
@@ -166,6 +167,8 @@ let weapon = createWeapon();
 const equipped = document.querySelector<HTMLOutputElement>('#equipped')!;
 const slotKey = equipped.querySelector('kbd')!;
 const gunName = equipped.querySelector('span')!;
+const swapButton = document.querySelector<HTMLButtonElement>('#touch-swap')!;
+const itemButton = document.querySelector<HTMLButtonElement>('#touch-item')!;
 const meter = document.querySelector<HTMLElement>('#weapon-meter')!;
 
 function showWeaponProgress() {
@@ -200,6 +203,7 @@ function switchGun(slot: number) {
 }
 
 function showGun() {
+  swapButton.disabled = !loadout.slots[1];
   const version =
     weapon.gun === pnpmVersions[0] ? ` v${weapon.pnpmVersion}` : '';
   slotKey.textContent = String(loadout.active + 1);
@@ -241,6 +245,7 @@ let itemEffect: ItemEffect | undefined;
 let itemPressed = false;
 
 function showBackpack() {
+  itemButton.disabled = !loadout.item;
   backpack.hidden = !loadout.item;
   backpack.querySelector('span')!.textContent = loadout.item ?? '';
 }
@@ -270,7 +275,24 @@ let paused = false;
 let frameId: number | undefined;
 let previous: number | undefined;
 
+function dash() {
+  if (!wave.cleared && !wave.leader?.boss?.intro)
+    startDash(player, touch.movement ?? keys);
+}
+
+const touch = bindTouchControls({
+  dash,
+  swap: () => switchGun(1 - loadout.active),
+  item: () => {
+    itemPressed = true;
+  },
+  fire: () => {
+    firePressed = true;
+  },
+});
+
 function clearInput() {
+  touch.reset();
   keys.clear();
   itemPressed = false;
   firePressed = false;
@@ -325,7 +347,7 @@ window.addEventListener('keydown', (event) => {
   event.preventDefault();
   if (event.repeat) return;
   if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') {
-    if (!wave.cleared && !wave.leader?.boss?.intro) startDash(player, keys);
+    dash();
   } else if (event.code === 'KeyE') itemPressed = true;
   else if (event.code === 'KeyQ') switchGun(1 - loadout.active);
   else if (event.code === 'Digit1') switchGun(0);
@@ -375,9 +397,10 @@ gameOver.addEventListener('close', () => {
 });
 
 function showEnemyIntro(kind: Enemy['kind']) {
-  const { name, hint } = enemyIntros[kind]!;
+  const { name, hint, touchHint } = enemyIntros[kind]!;
   intro.querySelector('strong')!.textContent = name;
-  intro.querySelector('span')!.textContent = hint;
+  intro.querySelector('span')!.textContent =
+    touchHint && matchMedia('(pointer: coarse)').matches ? touchHint : hint;
   const icon = intro.querySelector('canvas')!.getContext('2d')!;
   icon.clearRect(0, 0, 26, 26);
   if (kind === 'esm') {
@@ -465,7 +488,13 @@ const frame: FrameRequestCallback = (time) => {
     frameId = requestAnimationFrame(frame);
     return;
   }
-  movePlayer(player, keys, seconds, walls, weapon.activeGun.mobility / 100);
+  movePlayer(
+    player,
+    touch.movement ?? keys,
+    seconds,
+    walls,
+    weapon.activeGun.mobility / 100,
+  );
   updateRoutes(routes, player);
   // Keep animating after the last kill without affecting the time bonus.
   if (wave.cleared) timeUntilRewards -= seconds;
@@ -491,7 +520,8 @@ const frame: FrameRequestCallback = (time) => {
       showBackpack();
     }
   }
-  const firing = !wave.cleared && (firePressed || keys.has('Space'));
+  const firing =
+    !wave.cleared && (firePressed || touch.firing || keys.has('Space'));
   const target =
     firing || weapon.charging
       ? selectTarget(player, enemies, walls, weapon.gun.preferLowHealth)
@@ -555,3 +585,15 @@ else {
   drawEnemy(banner, createEnemy(98, 18));
   menu.showModal();
 }
+
+const portrait = matchMedia('(pointer: coarse) and (orientation: portrait)');
+const rotate = document.querySelector<HTMLDialogElement>('#rotate')!;
+rotate.addEventListener('cancel', (event) => event.preventDefault());
+function checkOrientation() {
+  if (portrait.matches) {
+    pause();
+    rotate.showModal();
+  } else rotate.close();
+}
+portrait.addEventListener('change', checkOrientation);
+checkOrientation();
