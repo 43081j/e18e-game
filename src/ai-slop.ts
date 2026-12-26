@@ -37,6 +37,7 @@ export function growSlop(
   ) {
     slop.stage++;
     enemy.health += 2;
+    enemy.maxHealth += 2;
     const r = stages[slop.stage].radius;
     enemy.radius = r;
     enemy.x = Math.max(floor.left + r, Math.min(floor.right - r, enemy.x));

@@ -1,3 +1,4 @@
+import { updatePolyfills } from '../polyfill.ts';
 import type { Enemy } from '../enemy.ts';
 import { playerRadius, type Player } from '../player.ts';
 import { floor } from '../room.ts';
@@ -31,7 +32,6 @@ export interface NodeBoss extends BaseBoss {
   remaining: number;
   angry: boolean;
   glassesTime: number;
-  healed: number;
   dust?: Dust;
   readonly action: NodeAction;
 }
@@ -46,7 +46,6 @@ export function createNodeBoss(): NodeBoss {
     remaining: 2.4,
     angry: false,
     glassesTime: 0,
-    healed: 0,
     get action() {
       return nodeActions[this.attack];
     },
@@ -92,33 +91,6 @@ function summon(node: Enemy, wave: Wave, player: Player) {
   }
 }
 
-function movePatches(
-  node: Enemy,
-  state: NodeBoss,
-  enemies: Enemy[],
-  seconds: number,
-) {
-  for (let i = enemies.length - 1; i >= 0; i--) {
-    const patch = enemies[i];
-    if (patch.kind !== 'polyfill') continue;
-    const dx = node.x - patch.x;
-    const dy = node.y - patch.y;
-    const distance = Math.hypot(dx, dy);
-    const travel = seconds * 50;
-    if (!node.health || distance <= node.radius + patch.radius + travel) {
-      enemies.splice(i, 1);
-      if (node.health) {
-        node.health = Math.min(state.maxHealth, node.health + 4);
-        state.healed = 0.45;
-      }
-      continue;
-    }
-    patch.x += (dx / distance) * travel;
-    patch.y += (dy / distance) * travel;
-    patch.stride += seconds;
-  }
-}
-
 export function updateNode(
   node: Enemy,
   state: NodeBoss,
@@ -127,8 +99,7 @@ export function updateNode(
   seconds: number,
   cleaned: boolean,
 ) {
-  state.healed = Math.max(0, state.healed - seconds);
-  movePatches(node, state, wave.enemies, seconds);
+  updatePolyfills(wave, seconds, node);
   if (!node.health) return undefined;
   state.age += seconds;
   if (node.health <= state.maxHealth / 3 && !state.angry) {

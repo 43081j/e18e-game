@@ -138,11 +138,11 @@ test.each([0, 0.35, 0.65, 0.99])(
 test('grown Slop costs extra and cannot appear before wave nine or exceed the budget', () => {
   const random = vi.spyOn(Math, 'random').mockReturnValue(0.99);
   try {
-    expect(planWave(8)).toEqual(['ai-slop', 'bundle', 'ai-slop', 'swarm']);
+    expect(planWave(8)).not.toContain('grown-slop');
     random
       .mockReturnValueOnce(0.99)
       .mockReturnValueOnce(0)
-      .mockReturnValueOnce(0.99)
+      .mockReturnValueOnce(0.7)
       .mockReturnValueOnce(0.99)
       .mockReturnValue(0);
     expect(planWave(9)).toEqual([

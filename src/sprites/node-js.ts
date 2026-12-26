@@ -176,7 +176,7 @@ export function drawNode(
     box(20, -20, 3, 6, 'k');
     box(20, -13, 3, 2, 'm');
   }
-  if (state.healed > 0 || (state.windingUp && state.action === 'repair')) {
+  if (state.windingUp && state.action === 'repair') {
     box(-2, -31, 3, 9, 'q');
     box(-5, -28, 9, 3, 'q');
   }

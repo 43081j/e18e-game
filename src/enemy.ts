@@ -21,7 +21,7 @@ import { followLink, type Link } from './dependency-chain.ts';
 import { waypoint, widerRoutes, type Routes } from './walls.ts';
 import { playerRadius, type Player } from './player.ts';
 import { floor } from './room.ts';
-import { damageFlash } from './sprites/palette.ts';
+import { colors, damageFlash } from './sprites/palette.ts';
 import { drawSprite } from './sprites/draw.ts';
 import * as bundle from './sprites/bundle.ts';
 import * as chain from './sprites/dependency-chain.ts';
@@ -112,6 +112,8 @@ export function createEnemy(
     infected: false,
     link: undefined as Link | undefined,
     health: types[kind].health,
+    maxHealth: types[kind].health,
+    healed: 0,
     radius: types[kind].radius,
     flash: 0,
   };
@@ -150,6 +152,7 @@ export function moveEnemy(
   seconds: number,
   routes?: Routes,
 ) {
+  enemy.healed = Math.max(0, enemy.healed - seconds);
   enemy.flash = Math.max(0, enemy.flash - seconds);
   if (!types[enemy.kind].speed || enemy.boss?.windingUp) return;
   if (enemy.boss?.name === 'Node.js 0.8') {
@@ -221,6 +224,12 @@ export function findContact(enemies: Enemy[], player: Player) {
 export function drawEnemy(ctx: CanvasRenderingContext2D, enemy: Enemy) {
   const x = Math.round(enemy.x);
   const y = Math.round(enemy.y);
+  if (enemy.healed > 0) {
+    const top = y - enemy.radius - 10;
+    ctx.fillStyle = colors.q;
+    ctx.fillRect(x - 1, top, 3, 9);
+    ctx.fillRect(x - 4, top + 3, 9, 3);
+  }
   const sprites = types[enemy.kind].sprites;
   if (!sprites) {
     if (enemy.boss?.name === 'The Slop Factory')

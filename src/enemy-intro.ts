@@ -28,7 +28,7 @@ export const enemyIntros: Partial<Record<Enemy['kind'], EnemyIntro>> = {
   },
   polyfill: {
     name: 'Polyfill',
-    hint: 'Shoot it before it repairs Node.js.',
+    hint: 'Shoot it before it heals an enemy.',
   },
   malicious: {
     name: 'Malicious Package',

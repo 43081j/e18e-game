@@ -5,6 +5,7 @@ import { drawCorruption } from './sprites/cve.ts';
 import { drawDust } from './sprites/node-js.ts';
 import { drawShockwave } from './sprites/node-modules.ts';
 import { updateBoss } from './bosses/boss.ts';
+import { updatePolyfills } from './polyfill.ts';
 import { drawPickup, updatePickup } from './pickup.ts';
 import { drawContributor, updateContributor } from './contributor.ts';
 import { fireSlop } from './ai-slop.ts';
@@ -495,6 +496,7 @@ const frame: FrameRequestCallback = (time) => {
   )
     itemEffect = undefined;
   updateContributor(wave, player, seconds, weapon.kills);
+  if (!leader) updatePolyfills(wave, seconds);
   const hazard = leader?.boss
     ? updateBoss(leader, leader.boss, wave, player, seconds, cleaned)
     : undefined;

@@ -1,11 +1,18 @@
 import { campaignStage, wavesPerAct, type BossKind } from './campaign.ts';
 
-type Group = 'dependency' | 'swarm' | 'chain' | 'bundle' | 'ai-slop';
+type Group =
+  | 'dependency'
+  | 'swarm'
+  | 'chain'
+  | 'bundle'
+  | 'repair-pair'
+  | 'ai-slop';
 const groups: readonly Group[] = [
   'dependency',
   'swarm',
   'chain',
   'bundle',
+  'repair-pair',
   'ai-slop',
 ];
 
@@ -20,6 +27,7 @@ export const threatCost: Readonly<Record<Threat, number>> = {
   'ai-slop': 3,
   'grown-slop': 5,
   'slop-pair': 6,
+  'repair-pair': 6,
 };
 
 export function isBoss(kind: Spawn): kind is BossKind {
@@ -38,9 +46,10 @@ const introductions: Partial<Record<number, readonly Threat[]>> = {
   4: ['bundle', 'dependency', 'dependency'],
   6: ['chain', 'dependency', 'bundle', 'dependency'],
   7: ['slop-pair', 'swarm', 'dependency', 'dependency', 'dependency'],
+  8: ['repair-pair', 'swarm', 'dependency', 'chain'],
 };
 
-const lastIntroWave = 7;
+const lastIntroWave = 8;
 const introBudget = introductions[lastIntroWave]!.reduce(
   (sum, kind) => sum + threatCost[kind],
   0,

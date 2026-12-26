@@ -51,6 +51,7 @@ export function createWave(number = 1) {
     seen: new Set<Enemy['kind']>(),
     introduction: undefined as Enemy['kind'] | undefined,
     enemies: [] as Enemy[],
+    repairs: new Map<Enemy, (typeof entrances)[number]>(),
     spawnEnemy(x: number, y: number, kind: Enemy['kind']) {
       const enemy = createEnemy(x, y, kind);
       this.enemies.push(enemy);
@@ -124,10 +125,16 @@ function spawn(wave: Wave, player: Player, group: Spawn) {
   if (group === 'chain') clearance += chainSpan;
   if (group === 'swarm') clearance += swarmSpacing;
   for (let i = 0; i < entrances.length; i++) {
-    const { x, y } = entrances[wave.entrance];
+    const entrance = entrances[wave.entrance];
+    const { x, y } = entrance;
     wave.entrance = (wave.entrance + 1) % entrances.length;
     if (Math.hypot(x - player.x, y - player.y) < clearance) continue;
-    if (group === 'chain') {
+    if (group === 'repair-pair') {
+      // The Polyfill gets the introduction when the Bundle calls for help.
+      const bundle = createEnemy(x, y, 'bundle');
+      wave.enemies.push(bundle);
+      wave.repairs.set(bundle, entrance);
+    } else if (group === 'chain') {
       // The horizontal lanes along the top and bottom are clear of cover.
       if (x === middle) continue;
       wave.spawnChain(x, y, x === left ? 1 : -1);
@@ -150,6 +157,7 @@ function spawn(wave: Wave, player: Player, group: Spawn) {
 export function nextWave(wave: Wave, player: Player) {
   if (!wave.cleared) return;
   wave.number++;
+  wave.repairs.clear();
   wave.introduction = undefined;
   wave.plan = planWave(wave.number);
   wave.routes = createRoutes(
@@ -160,10 +168,43 @@ export function nextWave(wave: Wave, player: Player) {
   wave.delay = 0;
 }
 
+function sendRepairs(wave: Wave, player: Player) {
+  for (const [bundle, origin] of wave.repairs) {
+    if (!bundle.health) {
+      wave.repairs.delete(bundle);
+      continue;
+    }
+    if (!bundle.opened || wave.enemies.length >= activeLimit(wave.number))
+      continue;
+    let best: typeof origin | undefined;
+    let nearest = Infinity;
+    for (const entry of entrances) {
+      if (
+        entry === origin ||
+        Math.hypot(entry.x - player.x, entry.y - player.y) < minimumDistance
+      )
+        continue;
+      const distance = Math.hypot(entry.x - bundle.x, entry.y - bundle.y);
+      if (distance >= minimumDistance && distance < nearest) {
+        nearest = distance;
+        best = entry;
+      }
+    }
+    if (!best) continue;
+    wave.spawnEnemy(best.x, best.y, 'polyfill');
+    wave.repairs.delete(bundle);
+    if (wave.introduction === 'polyfill') wave.delay = introductionInterval;
+  }
+}
+
 export function updateWave(wave: Wave, player: Player, seconds: number) {
-  if (!wave.pending) return;
   wave.delay = Math.max(0, wave.delay - seconds);
-  if (wave.delay > 0) return;
+  if (wave.repairs.size) {
+    sendRepairs(wave, player);
+    // Keep the opening encounter clear until the first repair or a lethal hit.
+    if (wave.repairs.size && !wave.seen.has('polyfill')) return;
+  }
+  if (!wave.pending || wave.delay > 0) return;
   const group = wave.plan[wave.plan.length - wave.pending];
   if (wave.enemies.length + groupSize(group) > activeLimit(wave.number)) return;
   if (spawn(wave, player, group)) {
