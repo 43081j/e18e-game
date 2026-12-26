@@ -35,11 +35,53 @@
         </div>
       </div>
     </main>
+    <dialog id="build-log" aria-label="Campaign cleanup">
+      <div class="terminal">
+        <code style="--chars: 10; --line: 0"><span>$</span> e18e run</code>
+        <div style="--chars: 31; --line: 1">Removing unused dependencies...</div>
+        <div style="--chars: 34; --line: 2">Removing redundant dependencies...</div>
+        <div style="--chars: 27; --line: 3">Migrating to native APIs...</div>
+        <div style="--chars: 21; --line: 4">0 unused dependencies</div>
+        <div style="--chars: 24; --line: 5">0 redundant dependencies</div>
+        <div style="--chars: 16; --line: 6">Running tests...</div>
+        <div style="--chars: 17; --line: 7">All tests passed.</div>
+      </div>
+      <form method="dialog">
+        <button autofocus>Continue</button>
+      </form>
+    </dialog>
+    <dialog id="victory" aria-labelledby="victory-title">
+      <div class="terminal">
+        <h1 id="victory-title">Campaign clear</h1>
+        <p>Congratulations! Your dependency tree is clean.</p>
+        <dl>
+          <dt>Packages removed</dt>
+          <dd id="run-kills"></dd>
+          <dt>Contributors encountered</dt>
+          <dd id="run-contributors"></dd>
+          <dt>Damage-free waves</dt>
+          <dd id="run-clean"></dd>
+          <dt>Combat time</dt>
+          <dd id="run-time"></dd>
+          <dt>Total saved</dt>
+          <dd id="run-saved"></dd>
+        </dl>
+        <code aria-hidden="true"><span>$</span> ▉</code>
+      </div>
+      <form method="dialog">
+        <a id="new-run" href="./">New run</a>
+        <button autofocus>Endless mode</button>
+      </form>
+    </dialog>
     <dialog id="rewards" aria-labelledby="summary">
       <header>
-        <h1 id="summary"></h1>
+        <div>
+          <small id="act"></small>
+          <h1 id="summary"></h1>
+        </div>
         <div>Available <strong id="budget"></strong></div>
       </header>
+      <p id="dependabot" hidden>Dependabot opened 47 pull requests.</p>
       <div class="columns">
         <section>
           <h2>Savings</h2>

@@ -47,3 +47,22 @@ test('streaks include simultaneous kills, cap at double and expire', () => {
   expect(rewards.balance).toBe(130);
   expect(rewards.streakBonus).toBe(0);
 });
+
+test('run totals include the last wave and preserve savings spent in the shop', () => {
+  const rewards = createRewards();
+  recordKills(rewards, 2);
+  rewards.elapsed = 5;
+  clearWave(rewards);
+  rewards.balance -= 50;
+  rewards.clean = false;
+  rewards.elapsed = 60;
+  recordKills(rewards, 1);
+  clearWave(rewards);
+  expect(rewards.totals).toEqual({
+    kills: 3,
+    clean: 1,
+    elapsed: 65,
+    saved: 100,
+  });
+  expect(rewards.balance).toBe(50);
+});

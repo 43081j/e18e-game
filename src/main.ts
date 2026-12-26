@@ -1,3 +1,4 @@
+import { campaignStage, wavesPerAct } from './campaign.ts';
 import { readSetup } from './dev-run.ts';
 import { drawDust } from './sprites/node-js.ts';
 import { drawShockwave } from './sprites/node-modules.ts';
@@ -76,17 +77,44 @@ function createRun() {
 let { player, wave, loadout } = createRun();
 let rewards = createRewards();
 const balance = document.querySelector('#balance')!;
+const buildLog = document.querySelector<HTMLDialogElement>('#build-log')!;
+const victory = document.querySelector<HTMLDialogElement>('#victory')!;
 const rewardsDialog = document.querySelector<HTMLDialogElement>('#rewards')!;
 
 function showRewards() {
   const summary = clearWave(rewards);
   showBalance();
+  const stage = campaignStage(wave.number);
+  rewardsDialog.querySelector('#act')!.textContent = stage.endless
+    ? 'Endless'
+    : `Act ${stage.act} · ${stage.name}`;
   rewardsDialog.querySelector('h1')!.textContent = `Wave ${wave.number} clear`;
   for (const [key, amount] of Object.entries(summary)) {
     const value = rewardsDialog.querySelector(`#${key}`)!;
     value.textContent = amount ? `${amount} KB` : '—';
   }
   rewardsDialog.querySelector('#funds')!.textContent = `${rewards.balance} KB`;
+  rewardsDialog.querySelector<HTMLElement>('#dependabot')!.hidden =
+    !stage.final;
+  if (stage.final) buildLog.showModal();
+  else showShop();
+}
+
+function showVictory() {
+  const { kills, clean, elapsed, saved } = rewards.totals;
+  const minutes = Math.floor(elapsed / 60);
+  const seconds = String(Math.floor(elapsed % 60)).padStart(2, '0');
+  victory.querySelector('#run-kills')!.textContent = String(kills);
+  victory.querySelector('#run-contributors')!.textContent = String(
+    rewards.contributors.size,
+  );
+  victory.querySelector('#run-clean')!.textContent = String(clean);
+  victory.querySelector('#run-time')!.textContent = `${minutes}:${seconds}`;
+  victory.querySelector('#run-saved')!.textContent = `${saved} KB`;
+  victory.showModal();
+}
+
+function showShop() {
   openShop(loadout, rewards.balance);
   rewardsDialog.showModal();
 }
@@ -102,10 +130,16 @@ function showBalance() {
 }
 showBalance();
 
-const waveLabel = document.querySelector('#wave')!;
+const waveLabel = document.querySelector<HTMLOutputElement>('#wave')!;
 const showWave = () => {
   drawRoom(background, wave.routes.walls);
-  waveLabel.textContent = `Wave ${wave.number}`;
+  const stage = campaignStage(wave.number);
+  waveLabel.textContent = stage.endless
+    ? `∞ ${wave.number}`
+    : `Wave ${wave.number}`;
+  waveLabel.title = stage.endless
+    ? 'Endless'
+    : `Act ${stage.act} · ${stage.name} · ${stage.position}/${wavesPerAct}`;
 };
 showWave();
 let weapon = createWeapon();
@@ -196,7 +230,7 @@ const controls = new Set([
   'ArrowRight',
 ]);
 window.addEventListener('keydown', (event) => {
-  if (rewardsDialog.open || gameOver.open) {
+  if (buildLog.open || victory.open || rewardsDialog.open || gameOver.open) {
     // Holding fire through a clear must not activate the focused button.
     if (event.code === 'Space' && event.repeat) event.preventDefault();
     return;
@@ -231,6 +265,10 @@ window.addEventListener('blur', () => {
 const rewardsDelay = 0.5;
 let timeUntilRewards = rewardsDelay;
 let previous: number | undefined;
+buildLog.addEventListener('cancel', (event) => event.preventDefault());
+buildLog.addEventListener('close', showVictory);
+victory.addEventListener('cancel', (event) => event.preventDefault());
+victory.addEventListener('close', showShop);
 rewardsDialog.addEventListener('cancel', (event) => event.preventDefault());
 rewardsDialog.addEventListener('close', () => {
   cleanupLabel.hidden = !loadout.e18e;
@@ -351,7 +389,10 @@ const frame: FrameRequestCallback = (time) => {
   const hazard = leader?.boss
     ? updateBoss(leader, leader.boss, wave, player, seconds, cleaned)
     : undefined;
+  const previousContributor = wave.contributor;
   updatePickup(wave, player, seconds);
+  if (wave.contributor && wave.contributor !== previousContributor)
+    rewards.contributors.add(wave.contributor.name);
   if (weapon.kills.length) rewardKills(weapon.kills);
   firePressed = false;
   if (wave.cleared) wave.shots.length = 0;

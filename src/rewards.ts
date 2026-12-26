@@ -11,6 +11,8 @@ const multipliers = [1, 1.5, 2];
 export function createRewards() {
   return {
     balance: 0,
+    contributors: new Set<string>(),
+    totals: { kills: 0, clean: 0, elapsed: 0, saved: 0 },
     elapsed: 0,
     clean: true,
     lastKill: -Infinity,
@@ -53,6 +55,11 @@ export function clearWave(rewards: Rewards) {
     fast: speed,
     total: kills + streak + payout,
   };
+
+  rewards.totals.kills += rewards.kills;
+  if (rewards.clean) rewards.totals.clean++;
+  rewards.totals.elapsed += rewards.elapsed;
+  rewards.totals.saved += summary.total;
 
   rewards.kills = 0;
   rewards.elapsed = 0;

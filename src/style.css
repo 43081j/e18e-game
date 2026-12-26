@@ -305,6 +305,100 @@ dialog form > button {
   text-transform: uppercase;
 }
 
+#build-log,
+#victory {
+  box-sizing: border-box;
+  width: min(32rem, 94vw);
+  padding: 1em;
+  font-size: clamp(0.8rem, 3.6vw, 1rem);
+  text-align: left;
+}
+.terminal {
+  padding: 1.4em;
+  background: #151520;
+  border: 2px solid #44475a;
+  line-height: 1.5;
+}
+.terminal code {
+  color: #8be9fd;
+  font: inherit;
+}
+.terminal code span {
+  color: #ff79c6;
+}
+#build-log form {
+  margin-top: 1em;
+  text-align: right;
+}
+#build-log .terminal > div:nth-of-type(1),
+#build-log .terminal > div:nth-of-type(4),
+#build-log .terminal > div:nth-of-type(6) {
+  margin-top: 1em;
+}
+#build-log .terminal > div:last-child {
+  color: #50fa7b;
+  font-family: var(--arcade);
+}
+#build-log .terminal {
+  container-type: inline-size;
+}
+#build-log .terminal > * {
+  display: block;
+  width: fit-content;
+  font-size: min(1em, 4.7cqi);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #build-log[open] .terminal > * {
+    animation: type-line calc(var(--chars) * 20ms) steps(var(--chars))
+      calc(var(--line) * 700ms) backwards;
+  }
+}
+@keyframes type-line {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+#dependabot {
+  color: #ffb86c;
+  margin-bottom: 0;
+}
+#victory h1 {
+  margin: 0;
+  color: #50fa7b;
+  font-size: 1.25em;
+  text-transform: uppercase;
+}
+#victory dl {
+  padding-block: 1em;
+  margin-bottom: 1em;
+  border-block: 2px dashed #44475a;
+}
+#victory dd {
+  color: #f8f8f2;
+  font-weight: bold;
+}
+#victory #run-saved {
+  color: #50fa7b;
+}
+#victory form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  flex-wrap: wrap;
+  margin-top: 1.25em;
+}
+#new-run {
+  color: #bd93f9;
+  padding: 0.5em;
+}
+#new-run:hover {
+  color: #fff;
+}
+
 #rewards {
   width: min(60rem, 96vw);
   max-width: none;
@@ -312,6 +406,11 @@ dialog form > button {
   padding: 1.25em;
   font-size: clamp(0.8rem, min(1.8vw, 2.4dvh), 1rem);
   text-align: left;
+}
+
+#act {
+  display: block;
+  margin-bottom: 0.4em;
 }
 
 #rewards h1 {
@@ -362,6 +461,7 @@ dialog form > button {
   border-block: 2px solid #44475a;
   margin: 1.15em 0;
 }
+#victory dl,
 #rewards dl {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -371,6 +471,7 @@ dialog form > button {
   font-size: 0.92em;
   font-weight: 400;
 }
+#victory dd,
 #rewards dd {
   margin: 0;
   text-align: right;

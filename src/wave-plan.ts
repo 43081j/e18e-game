@@ -1,3 +1,5 @@
+import { campaignStage, type BossKind } from './campaign.ts';
+
 type Group = 'dependency' | 'swarm' | 'chain' | 'bundle' | 'ai-slop';
 const groups: readonly { kind: Group; cost: number }[] = [
   { kind: 'dependency', cost: 1 },
@@ -7,37 +9,33 @@ const groups: readonly { kind: Group; cost: number }[] = [
   { kind: 'ai-slop', cost: 4 },
 ];
 
-export type Spawn =
-  | Group
-  | 'node_modules'
-  | 'node'
-  | 'slop-pair'
-  | 'grown-slop';
+export type Spawn = Group | BossKind | 'slop-pair' | 'grown-slop';
 
-export function isBoss(kind: Spawn): kind is 'node_modules' | 'node' {
+export function isBoss(kind: Spawn): kind is BossKind {
   return kind === 'node_modules' || kind === 'node';
 }
 
-const introductions: readonly Spawn[][] = [
-  ['dependency', 'dependency', 'dependency'],
-  ['dependency', 'dependency', 'dependency', 'dependency'],
-  ['swarm', 'dependency', 'dependency'],
-  ['bundle', 'dependency', 'dependency'],
-  ['node_modules'],
-  ['chain', 'dependency', 'dependency', 'dependency'],
-  ['slop-pair', 'swarm', 'dependency', 'dependency', 'dependency'],
-];
+const introductions: Partial<Record<number, readonly Spawn[]>> = {
+  1: ['dependency', 'dependency', 'dependency'],
+  2: ['dependency', 'dependency', 'dependency', 'dependency'],
+  3: ['swarm', 'dependency', 'dependency'],
+  4: ['bundle', 'dependency', 'dependency'],
+  6: ['chain', 'dependency', 'dependency', 'dependency'],
+  7: ['slop-pair', 'swarm', 'dependency', 'dependency', 'dependency'],
+};
 
+const firstRandomWave = 8;
 const firstBudget = 11;
 const firstGrownWave = 9;
 const grownChance = 0.2;
 
 export function planWave(number: number): readonly Spawn[] {
-  if (number === 10) return ['node'];
-  const intro = introductions[number - 1];
+  const { boss } = campaignStage(number);
+  if (boss) return [boss];
+  const intro = introductions[number];
   if (intro) return intro;
 
-  let remaining = firstBudget + number - introductions.length - 1;
+  let remaining = firstBudget + number - firstRandomWave;
   const plan: Spawn[] = [];
   while (remaining > 0) {
     const choices = groups.filter((group) => group.cost <= remaining);
