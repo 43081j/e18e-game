@@ -73,6 +73,9 @@ intro.addEventListener('animationend', () => {
 });
 const contributor = document.querySelector<HTMLElement>('#contributor')!;
 const contributorName = contributor.querySelector('strong')!;
+contributor.addEventListener('animationend', () => {
+  contributor.hidden = true;
+});
 const dashMeter = document.querySelector<HTMLElement>('#dash')!;
 const health = document.querySelector<HTMLElement>('#health')!;
 const gameOver = document.querySelector<HTMLDialogElement>('#game-over')!;
@@ -153,6 +156,7 @@ showBalance();
 const waveLabel = document.querySelector<HTMLOutputElement>('#wave')!;
 const showWave = () => {
   intro.hidden = true;
+  contributor.hidden = true;
   drawRoom(background, wave.routes.walls);
   const stage = campaignStage(wave.number);
   waveLabel.textContent = stage.endless
@@ -478,9 +482,6 @@ const drawFrame = (time: number) => {
   if (itemEffect?.kind === 'Bomb') drawDroppedBomb(context, itemEffect);
   drawPickup(context, wave.pickup);
   drawContributor(context, wave.contributor);
-  const name = wave.contributor?.name ?? '';
-  if (contributorName.textContent !== name) contributorName.textContent = name;
-  contributor.hidden = !name;
   const readiness = String(
     Math.floor(100 * (1 - player.dash.cooldown / dashCooldown)),
   );
@@ -558,8 +559,11 @@ const frame: FrameRequestCallback = (time) => {
     : undefined;
   const previousContributor = wave.contributor;
   updatePickup(wave, player, seconds);
-  if (wave.contributor && wave.contributor !== previousContributor)
+  if (wave.contributor && wave.contributor !== previousContributor) {
+    contributorName.textContent = wave.contributor.name;
+    contributor.hidden = false;
     rewards.contributors.add(wave.contributor.name);
+  }
   if (weapon.kills.length) rewardKills(weapon.kills);
   firePressed = false;
   if (wave.cleared) wave.shots.length = 0;

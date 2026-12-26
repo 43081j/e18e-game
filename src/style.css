@@ -145,7 +145,7 @@ main {
   background: var(--shadow);
   color: #50fa7b;
   pointer-events: none;
-  animation: announce 1.4s forwards;
+  animation: announce 3s forwards;
 
   strong {
     color: #ff79c6;
