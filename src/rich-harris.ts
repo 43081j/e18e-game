@@ -46,6 +46,7 @@ function launch(logo: Rich, wave: Wave) {
   let nearest = Infinity;
   let angle = logo.left ? Math.PI - 0.6 : 0.6;
   for (const enemy of wave.enemies) {
+    if (enemy.invulnerable) continue;
     const dx = enemy.x - logo.x;
     const dy = enemy.y - logo.y;
     const distance = Math.hypot(dx, dy);

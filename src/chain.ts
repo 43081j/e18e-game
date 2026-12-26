@@ -14,6 +14,7 @@ export function nextLink(
   let closest = Infinity;
   for (let i = 0; i < enemies.length; i++) {
     const enemy = enemies[i];
+    if (enemy.invulnerable) continue;
     const dx = enemy.x - from.x;
     const dy = enemy.y - from.y;
     const distance = dx * dx + dy * dy;

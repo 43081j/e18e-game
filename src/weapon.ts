@@ -211,6 +211,7 @@ function firstHit(shot: Shot, travel: number, enemies: Enemy[]) {
   let first = -1;
   let closest = Infinity;
   for (let i = 0; i < enemies.length; i++) {
+    if (enemies[i].invulnerable) continue;
     const entry = hitDistance(
       shot,
       enemies[i],

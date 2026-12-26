@@ -23,7 +23,12 @@ export const threatCost: Readonly<Record<Threat, number>> = {
 };
 
 export function isBoss(kind: Spawn): kind is BossKind {
-  return kind === 'node_modules' || kind === 'node' || kind === 'cve';
+  return (
+    kind === 'node_modules' ||
+    kind === 'node' ||
+    kind === 'cve' ||
+    kind === 'factory'
+  );
 }
 
 const introductions: Partial<Record<number, readonly Threat[]>> = {

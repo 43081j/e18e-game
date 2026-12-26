@@ -197,6 +197,17 @@ enemy('CVE', () => {
   minion.infected = true;
   drawEnemy(tile('Infected'), minion);
 });
+enemy('The Slop Factory', () => {
+  const core = createEnemy(76, 76, 'factory');
+  const boss = core.boss;
+  if (boss?.name !== 'The Slop Factory') return;
+  drawEnemy(tile('Producing', 152), core);
+  boss.left.health = 0;
+  drawEnemy(tile('Slop only', 152), core);
+  boss.right.health = 0;
+  boss.volleyTimer = 0.3;
+  drawEnemy(tile('Overheating', 152), core);
+});
 enemy('Polyfill', () =>
   drawEnemy(tile('Polyfill'), createEnemy(center, center, 'polyfill')),
 );

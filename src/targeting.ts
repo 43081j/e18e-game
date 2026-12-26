@@ -5,6 +5,7 @@ export interface Target {
   x: number;
   y: number;
   health?: number;
+  invulnerable?: boolean;
   radius?: number;
 }
 
@@ -20,6 +21,7 @@ export function selectTarget(
   let bestDistanceSquared = Infinity;
 
   for (const target of targets) {
+    if (target.invulnerable) continue;
     const dx = target.x - player.x;
     const dy = target.y - player.y;
     const forward = dx * facing.x + dy * facing.y;

@@ -107,7 +107,7 @@ function nearest(cat: Zorro, enemies: Enemy[]) {
   let best: Enemy | undefined;
   let distance = Infinity;
   for (const enemy of enemies) {
-    if (cat.hit.has(enemy)) continue;
+    if (enemy.invulnerable || cat.hit.has(enemy)) continue;
     const d = Math.hypot(enemy.x - cat.x, enemy.y - cat.y);
     if (d < distance) {
       best = enemy;

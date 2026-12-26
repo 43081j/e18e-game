@@ -48,7 +48,14 @@ export function createWave(number = 1) {
     entrance: 0,
     enemies: [] as Enemy[],
     spawnEnemy(x: number, y: number, kind: Enemy['kind']) {
-      this.enemies.push(createEnemy(x, y, kind));
+      const enemy = createEnemy(x, y, kind);
+      this.enemies.push(enemy);
+      if (enemy.boss?.name === 'The Slop Factory')
+        this.enemies.push(enemy.boss.left, enemy.boss.right);
+      return enemy;
+    },
+    spawnChain(x: number, y: number, direction: number) {
+      spawnChain(this.enemies, x, y, direction);
     },
     hearts: [] as Heart[],
     shots: [] as EnemyShot[],
@@ -57,8 +64,7 @@ export function createWave(number = 1) {
 
 export type Wave = ReturnType<typeof createWave>;
 
-function spawnChain(enemies: Enemy[], x: number, y: number) {
-  const direction = x === left ? 1 : -1;
+function spawnChain(enemies: Enemy[], x: number, y: number, direction: number) {
   let ahead: Enemy | undefined;
   for (let i = chainLength - 1; i >= 0; i--) {
     const segment = createEnemy(x + direction * i * linkSpacing, y, 'chain');
@@ -91,6 +97,15 @@ function groupSize(group: Spawn) {
 }
 
 function spawn(wave: Wave, player: Player, group: Spawn) {
+  if (group === 'factory') {
+    const y = floor.top + 48;
+    wave.spawnEnemy(middle, y, group);
+    // Start clear of the machinery, facing both production lines.
+    player.x = middle;
+    player.y = floor.bottom - 40;
+    player.facing = { x: 0, y: -1 };
+    return true;
+  }
   if (isBoss(group)) {
     const x = player.x < middle ? floor.right - 60 : floor.left + 60;
     wave.spawnEnemy(x, (top + bottom) / 2, group);
@@ -110,7 +125,7 @@ function spawn(wave: Wave, player: Player, group: Spawn) {
     if (group === 'chain') {
       // The horizontal lanes along the top and bottom are clear of cover.
       if (x === middle) continue;
-      spawnChain(wave.enemies, x, y);
+      wave.spawnChain(x, y, x === left ? 1 : -1);
     } else if (group === 'swarm') {
       const lead = y === top ? swarmSpacing : -swarmSpacing;
       wave.enemies.push(

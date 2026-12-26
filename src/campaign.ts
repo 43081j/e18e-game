@@ -1,9 +1,8 @@
-export type BossKind = 'node_modules' | 'node' | 'cve';
+export type BossKind = 'node_modules' | 'node' | 'cve' | 'factory';
 
 interface Act {
   name: string;
   boss: BossKind;
-  plannedBoss?: string;
 }
 
 export const wavesPerAct = 5;
@@ -11,11 +10,7 @@ export const acts: readonly Act[] = [
   { name: 'Dependency bloat', boss: 'node_modules' },
   { name: 'Legacy baggage', boss: 'node' },
   { name: 'Supply chain chaos', boss: 'cve' },
-  {
-    name: 'AI-generated everything',
-    boss: 'node',
-    plannedBoss: 'The Slop Factory',
-  },
+  { name: 'AI-generated everything', boss: 'factory' },
 ];
 
 export const finalWave = acts.length * wavesPerAct;

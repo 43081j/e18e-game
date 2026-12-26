@@ -16,19 +16,15 @@ for (let i = maxHealth; i > 0; i--)
 
 for (const [index, act] of acts.entries()) {
   const number = (index + 1) * wavesPerAct;
-  const enemy = createEnemy(36, 36, act.boss);
+  const size = act.boss === 'factory' ? 152 : 72;
+  const enemy = createEnemy(size / 2, size / 2, act.boss);
   const button = document.createElement('button');
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 72;
+  canvas.width = canvas.height = size;
   drawEnemy(canvas.getContext('2d')!, enemy);
   const label = document.createElement('strong');
   label.textContent = enemy.boss!.name;
   button.append(canvas, 'Wave ' + number, label);
-  if (act.plannedBoss) {
-    const note = document.createElement('small');
-    note.textContent = 'Planned · ' + act.plannedBoss;
-    label.append(note);
-  }
   button.type = 'submit';
   button.formNoValidate = true;
   button.addEventListener('click', () => {

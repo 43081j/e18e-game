@@ -48,6 +48,9 @@ main {
   pointer-events: none;
   box-shadow: 0 0 0 0.25em #44475a;
 }
+#boss span {
+  white-space: nowrap;
+}
 #boss [role='meter'] {
   --health: attr(aria-valuenow type(<number>));
   --max: attr(aria-valuemax type(<number>));

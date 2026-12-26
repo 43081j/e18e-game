@@ -19,11 +19,25 @@ export function useE18e(loadout: Loadout, enemies: Enemy[], player: Player) {
   if (!loadout.e18e || !enemies.length) return undefined;
   loadout.e18e = false;
   const packages: Enemy[] = [];
+  const boss = enemies[0].boss;
+  // Split one boss payout across the generators, carrying excess into the core.
+  const factory = boss?.name === 'The Slop Factory' ? boss : undefined;
+  const budget = factory ? Math.ceil(factory.maxHealth * 0.4) : 0;
+  const share = (other: Enemy) => Math.max(budget / 2, budget - other.health);
+  const left = factory
+    ? Math.min(factory.left.health, share(factory.right))
+    : 0;
+  const right = factory
+    ? Math.min(factory.right.health, share(factory.left))
+    : 0;
   for (let i = enemies.length - 1; i >= 0; i--) {
     const enemy = enemies[i];
-    const damage = enemy.boss
-      ? Math.ceil(enemy.boss.maxHealth * 0.4)
-      : enemy.health;
+    let damage = enemy.health;
+    if (factory && enemy === factory.left) damage = left;
+    else if (factory && enemy === factory.right) damage = right;
+    else if (factory && enemy.boss === factory) damage = budget - left - right;
+    else if (enemy.boss) damage = Math.ceil(enemy.boss.maxHealth * 0.4);
+    if (!damage) continue;
     damageEnemy(enemies, i, { damage, bypassShield: true }, packages);
     if (enemy.boss?.name === 'CVE') enemy.boss.patches.length = 0;
     if (enemy.boss?.name === 'node_modules') enemy.boss.ring = undefined;

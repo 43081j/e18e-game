@@ -309,8 +309,12 @@ const drawFrame = (time: number) => {
     if (bossName.textContent !== boss.name) bossName.textContent = boss.name;
     if (bossHealth.ariaValueMax !== String(boss.maxHealth))
       bossHealth.ariaValueMax = String(boss.maxHealth);
-    if (bossHealth.ariaValueNow !== String(leader.health))
-      bossHealth.ariaValueNow = String(leader.health);
+    const hp =
+      boss.name === 'The Slop Factory'
+        ? leader.health + boss.left.health + boss.right.health
+        : leader.health;
+    if (bossHealth.ariaValueNow !== String(hp))
+      bossHealth.ariaValueNow = String(hp);
   }
   context.drawImage(room, 0, 0);
   drawLights(context, time);

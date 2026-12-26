@@ -3,6 +3,14 @@ import {
   folderHealth,
   folderRadius,
 } from './bosses/node-modules.ts';
+import type { Boss } from './bosses/boss.ts';
+import {
+  coreHealth,
+  generatorHealth,
+  generatorOffset,
+  createFactoryBoss,
+} from './bosses/slop-factory.ts';
+import { drawFactory } from './sprites/slop-factory.ts';
 import { createCveBoss, cveHealth } from './bosses/cve.ts';
 import { drawCve, infectedShell, maliciousShell } from './sprites/cve.ts';
 import { createNodeBoss, nodeHealth } from './bosses/node-js.ts';
@@ -23,6 +31,13 @@ import * as microdependency from './sprites/microdependency.ts';
 export const bundleRadius = 11;
 export const bundleHealth = 8;
 const types = {
+  factory: { health: coreHealth, speed: 0, radius: 22, sprites: undefined },
+  generator: {
+    health: generatorHealth,
+    speed: 0,
+    radius: 17,
+    sprites: undefined,
+  },
   cve: { health: cveHealth, speed: 23, radius: 20, sprites: undefined },
   malicious: { health: 3, speed: 36, radius: 7, sprites: dependency },
   node: { health: nodeHealth, speed: 19, radius: 21, sprites: undefined },
@@ -58,6 +73,26 @@ const types = {
 const contactTolerance = 1e-6;
 const firingDistance = 88;
 
+function createBoss(
+  kind: keyof typeof types,
+  x: number,
+  y: number,
+): Boss | undefined {
+  switch (kind) {
+    case 'node_modules':
+      return createFolderBoss();
+    case 'node':
+      return createNodeBoss();
+    case 'cve':
+      return createCveBoss();
+    case 'factory':
+      return createFactoryBoss(
+        createEnemy(x - generatorOffset, y, 'generator'),
+        createEnemy(x + generatorOffset, y, 'generator'),
+      );
+  }
+}
+
 export function createEnemy(
   x = floor.right - 24,
   y = floor.top + 24,
@@ -68,14 +103,10 @@ export function createEnemy(
     y,
     stride: 0,
     kind,
-    boss:
-      kind === 'cve'
-        ? createCveBoss()
-        : kind === 'node_modules'
-          ? createFolderBoss()
-          : kind === 'node'
-            ? createNodeBoss()
-            : undefined,
+    boss: createBoss(kind, x, y),
+    get invulnerable(): boolean {
+      return this.boss?.name === 'The Slop Factory' && this.boss.locked;
+    },
     slop: kind === 'ai-slop' ? createSlop() : undefined,
     opened: false,
     infected: false,
@@ -95,6 +126,7 @@ export function damageEnemy(
   kills: Enemy[],
 ) {
   const enemy = enemies[index];
+  if (enemy.invulnerable) return;
   const shielded =
     enemy.boss?.name === 'CVE' && enemy.boss.shielded && !attack.bypassShield;
   const damage = shielded ? attack.damage / 4 : attack.damage;
@@ -119,7 +151,7 @@ export function moveEnemy(
   routes?: Routes,
 ) {
   enemy.flash = Math.max(0, enemy.flash - seconds);
-  if (enemy.kind === 'polyfill' || enemy.boss?.windingUp) return;
+  if (!types[enemy.kind].speed || enemy.boss?.windingUp) return;
   if (enemy.boss?.name === 'Node.js') {
     // A few short steps, then a pause for breath.
     if (enemy.boss.age % 3.2 > 2.4 || enemy.boss.age % 0.48 > 0.32) return;
@@ -191,6 +223,8 @@ export function drawEnemy(ctx: CanvasRenderingContext2D, enemy: Enemy) {
   const y = Math.round(enemy.y);
   const sprites = types[enemy.kind].sprites;
   if (!sprites) {
+    if (enemy.boss?.name === 'The Slop Factory')
+      drawFactory(ctx, enemy, enemy.boss);
     if (enemy.boss?.name === 'CVE') drawCve(ctx, enemy, enemy.boss);
     if (enemy.boss?.name === 'node_modules') drawFolder(ctx, enemy, enemy.boss);
     if (enemy.boss?.name === 'Node.js') drawNode(ctx, enemy, enemy.boss);
