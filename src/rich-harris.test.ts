@@ -1,32 +1,10 @@
-import { expect, test, vi } from 'vitest';
-import { rollContributorPickup, updateContributor } from './contributor.ts';
+import { expect, test } from 'vitest';
+import { updateContributor } from './contributor.ts';
 import { createEnemy, type Enemy } from './enemy.ts';
 import { createPlayer } from './player.ts';
 import { createRich } from './rich-harris.ts';
 import { createWave } from './waves.ts';
 import { createRoutes } from './walls.ts';
-
-test('Rich and Zorro share one contributor chance', () => {
-  const random = vi.spyOn(Math, 'random').mockReturnValue(0.149);
-  try {
-    const wave = createWave();
-    const player = createPlayer();
-    expect(rollContributorPickup(2)).toBeUndefined();
-    for (const [choice, name] of [
-      [0.49, 'Zorro'],
-      [0.5, 'Rich Harris'],
-    ] as const) {
-      random.mockReturnValueOnce(choice);
-      const pickup = rollContributorPickup(3)!;
-      pickup.definition.onCollect(wave, { x: 100, y: 100 }, player);
-      expect(wave.contributor?.name).toBe(name);
-      random.mockReturnValueOnce(choice).mockReturnValueOnce(0.15);
-      expect(rollContributorPickup(3)).toBeUndefined();
-    }
-  } finally {
-    random.mockRestore();
-  }
-});
 
 function flight() {
   const wave = createWave();

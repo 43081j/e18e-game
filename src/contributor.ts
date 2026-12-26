@@ -1,3 +1,10 @@
+import {
+  createCooper,
+  drawBombRun,
+  updateCooper,
+  type Cooper,
+} from './cooper.ts';
+import { bombshell } from './sprites/cooper.ts';
 import { splitBundle } from './bundle.ts';
 import { damageEnemy, type Enemy } from './enemy.ts';
 import type { Player } from './player.ts';
@@ -11,7 +18,7 @@ import type { Wave } from './waves.ts';
 
 type Point = { x: number; y: number };
 type Phase = 'enter' | 'crouch' | 'dash' | 'slash' | 'sit' | 'exit';
-export type Contributor = Zorro | Rich;
+export type Contributor = Zorro | Rich | Cooper;
 type Zorro = Point & {
   name: 'Zorro';
   phase: Phase;
@@ -39,11 +46,6 @@ const svelteLogo: PickupDefinition = {
   },
 };
 
-export function rollContributorPickup(wave: number) {
-  if (wave < visit.firstWave) return undefined;
-  return rollPickup(wave, Math.random() < 0.5 ? zorroPaw : svelteLogo);
-}
-
 export const zorroPaw: PickupDefinition = {
   ...visit,
   sprite: paw,
@@ -60,6 +62,21 @@ export const zorroPaw: PickupDefinition = {
     };
   },
 };
+
+const bombshellLogo: PickupDefinition = {
+  ...visit,
+  sprite: bombshell,
+  onCollect(wave) {
+    wave.contributor = createCooper();
+  },
+};
+
+const visits = [zorroPaw, svelteLogo, bombshellLogo];
+
+export function rollContributorPickup(wave: number) {
+  if (wave < visit.firstWave) return undefined;
+  return rollPickup(wave, visits[Math.floor(Math.random() * visits.length)]);
+}
 
 function nearestEdge({ x, y }: Point) {
   const distance = Math.min(
@@ -108,6 +125,11 @@ export function updateContributor(
 ) {
   const visitor = wave.contributor;
   if (!visitor) return;
+  if (visitor.name === 'Cooper') {
+    if (updateCooper(visitor, wave, player, seconds, kills))
+      wave.contributor = undefined;
+    return;
+  }
   if (visitor.name === 'Rich Harris') {
     if (updateRich(visitor, wave, player, seconds, kills))
       wave.contributor = undefined;
@@ -171,6 +193,10 @@ export function drawContributor(
   if (!visitor) return;
   if (visitor.name === 'Rich Harris') {
     drawRich(ctx, visitor);
+    return;
+  }
+  if (visitor.name === 'Cooper') {
+    drawBombRun(ctx, visitor);
     return;
   }
   const cat = visitor;

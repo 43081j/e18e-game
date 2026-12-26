@@ -1,5 +1,5 @@
 import { boundaryDistance, hitDistance, type Ray } from './projectile.ts';
-import { blastDuration, drawBlast } from './blast.ts';
+import { blastDuration, drawBlast, damageBlast } from './blast.ts';
 import { splitBundles } from './bundle.ts';
 import { chainDuration, drawChain, nextLink } from './chain.ts';
 import { drawSprite } from './sprites/draw.ts';
@@ -254,15 +254,7 @@ function detonate(
   if (!radius) return;
   shot.impactTime = blastDuration;
   if (!enemies) return;
-  for (let i = enemies.length - 1; i >= 0; i--) {
-    const dx = enemies[i].x - shot.x;
-    const dy = enemies[i].y - shot.y;
-    if (
-      dx * dx + dy * dy <= radius * radius &&
-      wallHit(walls, shot, dx, dy, 0) === Infinity
-    )
-      damageEnemy(enemies, i, shot.gun, kills);
-  }
+  damageBlast(shot, radius, shot.gun, enemies, walls, kills);
 }
 
 function floorExit(

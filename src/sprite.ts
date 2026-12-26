@@ -1,3 +1,4 @@
+import { drawCooper, drawBomb, bombshell } from './sprites/cooper.ts';
 import { stages } from './ai-slop.ts';
 import { createEnemy, drawEnemy, type Enemy } from './enemy.ts';
 import { drawHearts } from './hearts.ts';
@@ -144,6 +145,18 @@ const character = group('Characters');
 character('Player', () => showDirections(null));
 character('Rich Harris', showRich);
 character('Zorro', showZorro);
+character('Cooper', () => {
+  for (const left of [true, false]) {
+    for (let i = 0; i < 3; i++)
+      drawCooper(
+        tile((left ? 'Left' : 'Right') + ' · Flap ' + (i + 1)),
+        center,
+        center,
+        left,
+        i,
+      );
+  }
+});
 
 const weapon = group('Weapons');
 for (const gun of catalogue) weapon(gun.name, () => showDirections(gun));
@@ -183,6 +196,11 @@ enemy('Bundle', () => showEnemy('bundle'));
 enemy('AI Slop', () => showEnemy('ai-slop'));
 
 const item = group('Pickups and effects');
+item('Bombshell', () => {
+  still('Pickup', bombshell);
+  drawBomb(tile('Fuse'), center, center, 1);
+  drawBomb(tile('Flash'), center, center, 0.15);
+});
 item('Paw', () => still('Paw', paw));
 item('Heart', () =>
   drawHearts(tile('Heart'), [{ x: center, y: center, remaining: 8 }]),

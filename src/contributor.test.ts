@@ -1,5 +1,9 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { zorroPaw, updateContributor } from './contributor.ts';
+import {
+  rollContributorPickup,
+  zorroPaw,
+  updateContributor,
+} from './contributor.ts';
 import { rollPickup, updatePickup } from './pickup.ts';
 import { createEnemy, type Enemy } from './enemy.ts';
 import { createPlayer } from './player.ts';
@@ -15,6 +19,25 @@ test('the first chance of a visit is wave three', () => {
   expect(rollPickup(3, zorroPaw)).toBeDefined();
   random.mockReturnValue(0.15);
   expect(rollPickup(3, zorroPaw)).toBeUndefined();
+});
+
+test('all three contributors share a single 15% chance', () => {
+  const random = vi.spyOn(Math, 'random').mockReturnValue(0.149);
+  const wave = createWave();
+  const player = createPlayer();
+  expect(rollContributorPickup(2)).toBeUndefined();
+  for (const [choice, name] of [
+    [0.32, 'Zorro'],
+    [0.5, 'Rich Harris'],
+    [0.67, 'Cooper'],
+  ] as const) {
+    random.mockReturnValueOnce(choice);
+    const pickup = rollContributorPickup(3)!;
+    pickup.definition.onCollect(wave, { x: 100, y: 100 }, player);
+    expect(wave.contributor?.name).toBe(name);
+    random.mockReturnValueOnce(choice).mockReturnValueOnce(0.15);
+    expect(rollContributorPickup(3)).toBeUndefined();
+  }
 });
 
 function encounter(...enemies: Enemy[]) {
