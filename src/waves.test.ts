@@ -1,5 +1,5 @@
 import { moveEnemy } from './enemy.ts';
-import { activeLimit, planWave } from './wave-plan.ts';
+import { activeLimit, isBoss, planWave, threatCost } from './wave-plan.ts';
 import { expect, test, vi } from 'vitest';
 import { createPlayer } from './player.ts';
 import { createWave, nextWave, updateWave } from './waves.ts';
@@ -105,13 +105,49 @@ test('the active cap rises gradually and stays bounded', () => {
   expect([1, 6, 9, 12, 100].map(activeLimit)).toEqual([5, 5, 6, 7, 10]);
 });
 
-test('random waves spend the full budget even when the preferred group is too costly', () => {
+test.each([0, 0.35, 0.65, 0.99])(
+  'wave costs climb only on regular waves (roll %s)',
+  (roll) => {
+    const random = vi.spyOn(Math, 'random').mockReturnValue(roll);
+    try {
+      let budget = 11;
+      for (let number = 7; number <= 41; number++) {
+        const plan = planWave(number);
+        if (number % 5 === 0) {
+          expect(plan).toHaveLength(1);
+          expect(isBoss(plan[0])).toBe(true);
+          continue;
+        }
+        let spent = 0;
+        for (const kind of plan) {
+          if (isBoss(kind)) throw new Error('Unexpected boss');
+          spent += threatCost[kind];
+        }
+        expect(spent).toBe(budget++);
+        expect(new Set(plan).size).toBeGreaterThan(1);
+      }
+    } finally {
+      random.mockRestore();
+    }
+  },
+);
+
+test('grown Slop costs extra and cannot appear before wave nine or exceed the budget', () => {
   const random = vi.spyOn(Math, 'random').mockReturnValue(0.99);
   try {
-    expect(planWave(7)[0]).toBe('slop-pair');
-    expect(planWave(8)).toEqual(['ai-slop', 'ai-slop', 'chain']);
-    random.mockReturnValue(0);
-    expect(planWave(9)).toEqual(Array(12).fill('dependency'));
+    expect(planWave(8)).toEqual(['ai-slop', 'bundle', 'ai-slop', 'swarm']);
+    random
+      .mockReturnValueOnce(0.99)
+      .mockReturnValueOnce(0)
+      .mockReturnValueOnce(0.99)
+      .mockReturnValueOnce(0.99)
+      .mockReturnValue(0);
+    expect(planWave(9)).toEqual([
+      'grown-slop',
+      'bundle',
+      'ai-slop',
+      'dependency',
+    ]);
   } finally {
     random.mockRestore();
   }
