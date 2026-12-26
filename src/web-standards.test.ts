@@ -9,13 +9,13 @@ function shoot(enemies: Enemy[], walls?: Wall[]) {
   const player = createPlayer();
   player.facing = { x: 1, y: 0 };
   const weapon = createWeapon();
-  weapon.gun = catalogue.find((gun) => gun.name === 'Web Standards')!;
+  weapon.gun = catalogue.find((gun) => gun.name === 'W3C Arc')!;
   for (let i = 0; i < 3; i++)
     updateWeapon(weapon, player, i === 0, 0.05, undefined, enemies, walls);
   return weapon;
 }
 
-test('Web Standards links the nearest four distinct enemies, even through a kill', () => {
+test('W3C Arc links the nearest four distinct enemies, even through a kill', () => {
   const first = createEnemy(240, 122);
   const second = createEnemy(240, 82);
   second.health = 1;

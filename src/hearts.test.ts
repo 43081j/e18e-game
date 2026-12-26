@@ -17,7 +17,7 @@ afterEach(() => {
 test('each kill rolls independently below full health, including a piercing multi-kill', () => {
   const player = createPlayer();
   const weapon = createWeapon();
-  weapon.gun = catalogue.find((gun) => gun.name === 'esbuild')!;
+  weapon.gun = catalogue.find((gun) => gun.name === 'esBeam')!;
   const enemies = [createEnemy(196, 155), createEnemy(196, 185)];
   for (const enemy of enemies) enemy.health = 1;
   updateWeapon(weapon, player, true, 0, undefined, enemies);

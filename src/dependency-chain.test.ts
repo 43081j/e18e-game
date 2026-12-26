@@ -59,12 +59,12 @@ test.each([0, 2, 4])(
   },
 );
 
-test('esbuild pierces a full chain and records every kill', () => {
+test('esBeam pierces a full chain and records every kill', () => {
   const { enemies, player } = spawn();
   player.y = enemies[0].y - 2;
   player.facing = { x: 1, y: 0 };
   const weapon = createWeapon();
-  weapon.gun = catalogue.find((gun) => gun.name === 'esbuild')!;
+  weapon.gun = catalogue.find((gun) => gun.name === 'esBeam')!;
   updateWeapon(weapon, player, true, 0, undefined, enemies);
   expect(enemies).toHaveLength(0);
   expect(weapon.kills).toHaveLength(5);

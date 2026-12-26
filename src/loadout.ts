@@ -12,6 +12,7 @@ import type { WeaponSprites } from './sprites/weapon.ts';
 
 interface GunStats {
   name: string;
+  project: string;
   sprites: WeaponSprites;
   color: string;
   effect?: string;
@@ -41,7 +42,8 @@ export type Gun = ProjectileGun | (GunStats & { speed: 'instant' });
 const pnpmBase: ProjectileGun = {
   sprites: pnpm,
   longBarrel: true,
-  name: 'pnpm',
+  name: 'pnpm Cannon',
+  project: 'pnpm',
   effect: 'Feature-rich',
   description: 'Now with built-in everything.',
   price: 200,
@@ -89,7 +91,8 @@ export const pnpmVersions: readonly ProjectileGun[] = [
 export const catalogue: readonly Gun[] = [
   {
     sprites: vanillaJS,
-    name: 'Vanilla JS',
+    name: 'Vanilla Pistol',
+    project: 'Vanilla JS',
     description: 'No dependencies. No surprises.',
     price: 0,
     mobility: 100,
@@ -102,7 +105,8 @@ export const catalogue: readonly Gun[] = [
   {
     sprites: vite,
     longBarrel: true,
-    name: 'Vite',
+    name: 'Vite SMG',
+    project: 'Vite',
     effect: 'Rapid fire · +10% speed',
     description: 'Hot module replacement. Cold start optional.',
     price: 90,
@@ -116,7 +120,8 @@ export const catalogue: readonly Gun[] = [
   {
     sprites: knip,
     longBarrel: true,
-    name: 'Knip',
+    name: 'Knip Rifle',
+    project: 'Knip',
     effect: 'Executes at 3 HP or less',
     description: "You weren't using that anyway.",
     price: 150,
@@ -134,7 +139,8 @@ export const catalogue: readonly Gun[] = [
   {
     sprites: esbuild,
     longBarrel: true,
-    name: 'esbuild',
+    name: 'esBeam',
+    project: 'esbuild',
     effect: 'Piercing laser',
     description: 'No configuration necessary.',
     price: 300,
@@ -147,7 +153,8 @@ export const catalogue: readonly Gun[] = [
   {
     sprites: rolldown,
     longBarrel: true,
-    name: 'Rolldown',
+    name: 'Rolldown Shotgun',
+    project: 'Rolldown',
     effect: 'Auto shotgun · 5 pellets',
     description: 'Written in Rust. Please allow additional disk space.',
     price: 350,
@@ -163,7 +170,8 @@ export const catalogue: readonly Gun[] = [
   {
     sprites: webpack,
     longBarrel: true,
-    name: 'Webpack',
+    name: 'Webpack Launcher',
+    project: 'Webpack',
     effect: 'Explosive bundles',
     description: '98% emitting.',
     price: 250,
@@ -180,7 +188,8 @@ export const catalogue: readonly Gun[] = [
   {
     sprites: webStandards,
     longBarrel: true,
-    name: 'Web Standards',
+    name: 'W3C Arc',
+    project: 'Web Standards',
     effect: 'Links up to 4 enemies',
     description: 'Consensus reached. No polyfills required.',
     price: 400,

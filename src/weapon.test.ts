@@ -18,7 +18,7 @@ test('shots follow the last facing direction and keep it after a turn', () => {
   expect(shot.x - x).toBeCloseTo(y - shot.y);
 });
 
-for (const name of ['Vanilla JS', 'Vite']) {
+for (const name of ['Vanilla Pistol', 'Vite SMG']) {
   test.each([30, 60, 144])(
     `${name} maintains its fire rate at %i fps`,
     (fps) => {
@@ -107,12 +107,12 @@ test('a fast shot hits the first body along its path and preserves survivor orde
 
 function laser() {
   const weapon = createWeapon();
-  weapon.gun = catalogue.find((gun) => gun.name === 'esbuild')!;
+  weapon.gun = catalogue.find((gun) => gun.name === 'esBeam')!;
   return weapon;
 }
 
 test.each([30, 60, 144])(
-  'esbuild deals six hits per second at %i fps',
+  'esBeam deals six hits per second at %i fps',
   (fps) => {
     const player = createPlayer();
     const weapon = laser();
@@ -204,7 +204,7 @@ test('releasing the trigger cools the laser between bursts', () => {
   expect(weapon.heat).toBe(0);
 });
 
-test('switching lets Vanilla JS fire while the laser remains locked', () => {
+test('switching lets Vanilla Pistol fire while the laser remains locked', () => {
   const player = createPlayer();
   const weapon = laser();
   const gun = weapon.gun;
@@ -221,11 +221,11 @@ test('switching lets Vanilla JS fire while the laser remains locked', () => {
 
 function shotgun() {
   const weapon = createWeapon();
-  weapon.gun = catalogue.find((gun) => gun.name === 'Rolldown')!;
+  weapon.gun = catalogue.find((gun) => gun.name === 'Rolldown Shotgun')!;
   return weapon;
 }
 
-test('Rolldown centres its five pellets on the target and kicks back once', () => {
+test('Rolldown Shotgun centres its five pellets on the target and kicks back once', () => {
   const weapon = shotgun();
   const player = createPlayer();
   const { x, y } = player;
@@ -288,7 +288,7 @@ test('partial cover blocks only the pellets that cross it', () => {
 
 function sniper() {
   const weapon = createWeapon();
-  weapon.gun = catalogue.find((gun) => gun.name === 'Knip')!;
+  weapon.gun = catalogue.find((gun) => gun.name === 'Knip Rifle')!;
   return weapon;
 }
 
@@ -296,7 +296,7 @@ test.each([
   [3, 0],
   [4, 2],
   [8, 6],
-])('Knip hits a target at %i HP, leaving %i HP', (health, remaining) => {
+])('Knip Rifle hits a target at %i HP, leaving %i HP', (health, remaining) => {
   const weapon = sniper();
   const player = createPlayer();
   const target = createEnemy(player.x + 4, player.y + 56);
@@ -310,7 +310,7 @@ test.each([
 });
 
 test.each([30, 60, 144])(
-  'Knip fires immediately and recovers in one second at %i fps',
+  'Knip Rifle fires immediately and recovers in one second at %i fps',
   (fps) => {
     const weapon = sniper();
     const player = createPlayer();
@@ -328,7 +328,7 @@ test.each([30, 60, 144])(
   },
 );
 
-test('Knip recovery and Webpack charge share progress but show opposite sides of firing', () => {
+test('Knip Rifle recovery and Webpack Launcher charge share progress but show opposite sides of firing', () => {
   const weapon = sniper();
   const player = createPlayer();
   updateWeapon(weapon, player, true, 0);
@@ -336,19 +336,19 @@ test('Knip recovery and Webpack charge share progress but show opposite sides of
   expect(weaponProgress(weapon)).toBeCloseTo(0.5);
   updateWeapon(weapon, player, false, 0.5);
   expect(weaponProgress(weapon)).toBe(0);
-  weapon.gun = catalogue.find((gun) => gun.name === 'Webpack')!;
+  weapon.gun = catalogue.find((gun) => gun.name === 'Webpack Launcher')!;
   updateWeapon(weapon, player, true, 0.25);
   expect(weaponProgress(weapon)).toBeCloseTo(0.5);
   updateWeapon(weapon, player, false, 0.25);
   expect(weaponProgress(weapon)).toBe(0);
 });
 
-test('a Vanilla JS round reusing a Knip shot cannot execute a wounded dependency', () => {
+test('a Vanilla Pistol round reusing a Knip Rifle shot cannot execute a wounded dependency', () => {
   const weapon = createWeapon();
   const player = createPlayer();
   const dependency = createEnemy(player.x, player.y + 15);
   dependency.health = 2;
-  weapon.gun = catalogue.find((gun) => gun.name === 'Knip')!;
+  weapon.gun = catalogue.find((gun) => gun.name === 'Knip Rifle')!;
   const enemies = [dependency];
   updateWeapon(weapon, player, true, 0, dependency, enemies);
   expect(enemies).toHaveLength(0);
@@ -377,7 +377,7 @@ test('a round misses a grazing microdependency and kills the one behind it', () 
 
 test('a laser counts each microdependency kill and misses a smaller target off-axis', () => {
   const weapon = createWeapon();
-  weapon.gun = catalogue.find((gun) => gun.name === 'esbuild')!;
+  weapon.gun = catalogue.find((gun) => gun.name === 'esBeam')!;
   const player = createPlayer();
   player.facing = { x: 1, y: 0 };
   const near = createEnemy(228, player.y + 8, 'microdependency');

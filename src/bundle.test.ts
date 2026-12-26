@@ -49,9 +49,9 @@ test('a Bundle opens once at half health and releases the rest when destroyed', 
   expect(findContact(wave.enemies, player)).toBeUndefined();
 });
 
-test('Webpack can cross half health without damaging the newly released pair', () => {
+test('Webpack Launcher can cross half health without damaging the newly released pair', () => {
   const weapon = createWeapon();
-  weapon.gun = catalogue.find((g) => g.name === 'Webpack')!;
+  weapon.gun = catalogue.find((g) => g.name === 'Webpack Launcher')!;
   const player = createPlayer();
   player.facing = { x: 1, y: 0 };
   const bundle = createEnemy(238, 122, 'bundle');

@@ -112,10 +112,10 @@ test('walls stop enemy shots and simultaneous hits cost one heart with knockback
   expect(shots).toHaveLength(0);
 });
 
-test('Knip can immediately execute a fresh AI Slop', () => {
+test('Knip Rifle can immediately execute a fresh AI Slop', () => {
   const player = createPlayer();
   const weapon = createWeapon();
-  weapon.gun = catalogue.find((g) => g.name === 'Knip')!;
+  weapon.gun = catalogue.find((g) => g.name === 'Knip Rifle')!;
   const enemies = [createEnemy(196, 150, 'ai-slop')];
   updateWeapon(weapon, player, true, 0, enemies[0], enemies);
   updateWeapon(weapon, player, false, 0.05, undefined, enemies);

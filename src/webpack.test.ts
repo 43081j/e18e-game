@@ -6,7 +6,7 @@ import { createWeapon, updateWeapon } from './weapon.ts';
 
 function launcher() {
   const weapon = createWeapon();
-  weapon.gun = catalogue.find((gun) => gun.name === 'Webpack')!;
+  weapon.gun = catalogue.find((gun) => gun.name === 'Webpack Launcher')!;
   return weapon;
 }
 

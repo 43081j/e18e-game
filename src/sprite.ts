@@ -130,13 +130,17 @@ function still(label: string, sprite: string[]) {
   );
 }
 
+function spriteId(name: string) {
+  return name.toLowerCase().replaceAll(' ', '-');
+}
+
 const views = new Map<string, () => void>();
 function group(label: string) {
   const options = document.createElement('optgroup');
   options.label = label;
   select.append(options);
   return (name: string, draw: () => void) => {
-    const id = name.toLowerCase().replaceAll(' ', '-');
+    const id = spriteId(name);
     options.append(new Option(name, id));
     views.set(id, draw);
   };
@@ -263,11 +267,10 @@ function settings() {
   history.replaceState(null, '', url);
 }
 
-const initial = url.searchParams
-  .get('name')
-  ?.toLowerCase()
-  .replaceAll(' ', '-');
-if (initial && views.has(initial)) select.value = initial;
+const initial = spriteId(url.searchParams.get('name') ?? '');
+const project = catalogue.find((gun) => spriteId(gun.project) === initial);
+if (views.has(initial)) select.value = initial;
+else if (project) select.value = spriteId(project.name);
 zoom.value = url.searchParams.get('zoom') ?? zoom.value;
 grid.checked = url.searchParams.get('grid') === '1';
 equipped.checked = url.searchParams.get('player') !== '0';

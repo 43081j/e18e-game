@@ -174,7 +174,7 @@ canvas {
   font-size: var(--pixel);
   display: flex;
   align-items: stretch;
-  gap: 3em;
+  gap: 2em;
   height: clamp(16em, 100dvh - 224em, 26em);
   box-sizing: border-box;
   padding: clamp(2em, (100dvh - 236em) / 2, 5em) 5em;
@@ -192,7 +192,7 @@ canvas {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding-inline: calc(3 * var(--pixel));
+  padding-inline: calc(2 * var(--pixel));
 }
 
 #hud #pause {

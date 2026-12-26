@@ -4,16 +4,19 @@ import { catalogue } from './loadout.ts';
 import { createPlayer, maxHealth } from './player.ts';
 import { createWave, nextWave, updateWave } from './waves.ts';
 
-test('wave links accept catalogue names and a starting health', () => {
-  const setup = readSetup(
-    new URLSearchParams('wave=6&weapon=Web+Standards&health=3'),
-  );
-  expect(setup).toMatchObject({
-    wave: 6,
-    gun: { name: 'Web Standards' },
-    health: 3,
-  });
-});
+test.each(['W3C Arc', 'Web Standards'])(
+  'wave links accept %s and a starting health',
+  (weapon) => {
+    const setup = readSetup(
+      new URLSearchParams({ wave: '6', weapon, health: '3' }),
+    );
+    expect(setup).toMatchObject({
+      wave: 6,
+      gun: { name: 'W3C Arc' },
+      health: 3,
+    });
+  },
+);
 
 test('malformed or excessive wave numbers never reach the planner', () => {
   for (const value of [

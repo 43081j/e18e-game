@@ -17,7 +17,10 @@ export function readSetup(params: URLSearchParams) {
         ? health
         : maxHealth,
     gun:
-      catalogue.find((gun) => gun.name.toLowerCase() === weapon) ??
-      catalogue[0],
+      catalogue.find(
+        (gun) =>
+          gun.name.toLowerCase() === weapon ||
+          gun.project.toLowerCase() === weapon,
+      ) ?? catalogue[0],
   };
 }
