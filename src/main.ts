@@ -474,7 +474,8 @@ const frame: FrameRequestCallback = (time) => {
   const initialHealth = player.health;
   const initialShield = player.shield;
   if (!wave.cleared) updateHearts(hearts, player, seconds);
-  for (const enemy of enemies) moveEnemy(enemy, player, seconds, routes);
+  const speed = wave.enemySpeed;
+  for (const enemy of enemies) moveEnemy(enemy, player, seconds, routes, speed);
   if (itemEffect && itemEffect.kind !== 'Bomb') {
     itemEffect.remaining -= seconds;
     if (itemEffect.remaining <= 0) itemEffect = undefined;

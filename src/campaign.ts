@@ -15,6 +15,10 @@ export const acts: readonly Act[] = [
 
 export const finalWave = acts.length * wavesPerAct;
 
+export function endlessTier(wave: number) {
+  return Math.max(0, Math.ceil((wave - finalWave) / wavesPerAct));
+}
+
 export function campaignStage(wave: number) {
   const index = Math.floor((wave - 1) / wavesPerAct);
   const position = ((wave - 1) % wavesPerAct) + 1;

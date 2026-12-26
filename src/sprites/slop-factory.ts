@@ -1,8 +1,4 @@
-import {
-  generatorHealth,
-  generatorOffset,
-  type FactoryBoss,
-} from '../bosses/slop-factory.ts';
+import { generatorOffset, type FactoryBoss } from '../bosses/slop-factory.ts';
 import type { Enemy } from '../enemy.ts';
 import { blobs } from './ai-slop.ts';
 import { shell } from './dependency.ts';
@@ -123,13 +119,7 @@ export function drawFactory(
     for (let j = 0; j < 3; j++)
       box(x - 10, 9 + ((frame + j * 5) % 14), 20, 2, 'g');
     box(x - 16, -23, 32, 5, '0');
-    box(
-      x - 15,
-      -22,
-      Math.ceil((30 * unit.health) / generatorHealth),
-      3,
-      accent,
-    );
+    box(x - 15, -22, Math.ceil((30 * unit.health) / unit.maxHealth), 3, accent);
   }
   // Riveted central housing and striped safety rail.
   box(-20, -24, 40, 48, '0');

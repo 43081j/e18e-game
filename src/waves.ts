@@ -1,3 +1,4 @@
+import { endlessTier } from './campaign.ts';
 import { updateHallucination } from './hallucination.ts';
 import { linkPackages } from './dual-package.ts';
 import { rollContributorPickup, type Contributor } from './contributor.ts';
@@ -48,6 +49,9 @@ export function createWave(number = 1) {
     plan,
     pending: plan.length,
     delay: 0,
+    get enemySpeed() {
+      return 1 + Math.min(0.4, endlessTier(this.number) * 0.05);
+    },
     get leader() {
       const first = this.enemies[0];
       return first?.boss ? first : undefined;
@@ -62,13 +66,22 @@ export function createWave(number = 1) {
     repairs: new Map<Enemy, (typeof entrances)[number]>(),
     spawnEnemy(x: number, y: number, kind: Enemy['kind']) {
       const enemy = createEnemy(x, y, kind);
+      const { boss } = enemy;
+      if (boss) {
+        const factor = 1 + endlessTier(this.number) * 0.25;
+        boss.maxHealth = scaleHealth(enemy, factor);
+        if (boss.name === 'The Slop Factory') {
+          boss.maxHealth += scaleHealth(boss.left, factor);
+          boss.maxHealth += scaleHealth(boss.right, factor);
+        }
+      }
       this.enemies.push(enemy);
       if (enemyIntros[kind] && !this.seen.has(kind)) {
         this.seen.add(kind);
         this.introduction ??= kind;
       }
-      if (enemy.boss?.name === 'The Slop Factory')
-        this.enemies.push(enemy.boss.left, enemy.boss.right);
+      if (boss?.name === 'The Slop Factory')
+        this.enemies.push(boss.left, boss.right);
       return enemy;
     },
     spawnChain(x: number, y: number, direction: number) {
@@ -89,6 +102,12 @@ export function createWave(number = 1) {
 }
 
 export type Wave = ReturnType<typeof createWave>;
+
+function scaleHealth(enemy: Enemy, factor: number) {
+  enemy.maxHealth = Math.round(enemy.maxHealth * factor);
+  enemy.health = enemy.maxHealth;
+  return enemy.maxHealth;
+}
 
 function spawnPair(wave: Wave, player: Player, group: 'dual' | 'slop-pair') {
   // Use the diagonal that keeps both instances away from the player.

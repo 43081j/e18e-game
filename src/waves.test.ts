@@ -1,5 +1,11 @@
 import { moveEnemy } from './enemy.ts';
-import { activeLimit, isBoss, planWave, threatCost } from './wave-plan.ts';
+import {
+  activeLimit,
+  isBoss,
+  planWave,
+  spawnInterval,
+  threatCost,
+} from './wave-plan.ts';
 import { expect, test, vi } from 'vitest';
 import { createPlayer } from './player.ts';
 import { createWave, nextWave, updateWave } from './waves.ts';
@@ -129,7 +135,7 @@ test.each([
 );
 
 test('the active cap rises gradually and stays bounded', () => {
-  expect([1, 6, 9, 12, 100].map(activeLimit)).toEqual([5, 5, 6, 7, 10]);
+  expect([1, 6, 9, 12, 100].map(activeLimit)).toEqual([5, 5, 6, 7, 14]);
 });
 
 test.each([0, 0.35, 0.65, 0.99])(
@@ -249,3 +255,48 @@ test.each(['polyfill', 'malicious'] as const)(
     expect(wave.delay).toBe(delay);
   },
 );
+
+test.each([
+  [20, 1, 9, 0.5],
+  [21, 1.05, 10, 0.5],
+  [25, 1.05, 10, 0.5],
+  [26, 1.1, 11, 0.47],
+  [41, 1.25, 14, 0.38],
+  [46, 1.3, 14, 0.35],
+  [56, 1.4, 14, 0.35],
+  [100, 1.4, 14, 0.35],
+])(
+  'wave %i scales pursuit and reinforcement pressure within the caps',
+  (number, speed, limit, delay) => {
+    const wave = createWave(number);
+    expect(wave.enemySpeed).toBe(speed);
+    expect(activeLimit(number)).toBe(limit);
+    expect(spawnInterval(number)).toBe(delay);
+  },
+);
+
+test('endless movement speeds up without speeding up Slop growth or increasing regular HP', () => {
+  const player = createPlayer();
+  const wave = createWave(55);
+  wave.pending = 0;
+  nextWave(wave, player);
+  const slop = wave.spawnEnemy(40, player.y, 'ai-slop');
+  moveEnemy(slop, player, 1, undefined, wave.enemySpeed);
+  expect(slop.x).toBeCloseTo(40 + 32 * 1.4);
+  expect(slop.slop?.age).toBe(1);
+  expect(slop.health).toBe(2);
+});
+
+test.each([
+  [25, 63],
+  [30, 120],
+  [35, 175],
+  [45, 113],
+  [65, 163],
+])('wave %i scales boss health and the HUD together', (number, hp) => {
+  const wave = createWave(number);
+  updateWave(wave, createPlayer(), 0);
+  expect(wave.leader?.health).toBe(hp);
+  expect(wave.leader?.maxHealth).toBe(hp);
+  expect(wave.leader?.boss?.maxHealth).toBe(hp);
+});

@@ -114,7 +114,7 @@ export function updateFactory(
   }
   boss.volleyTimer -= seconds;
   if (boss.volleyTimer > 0) return;
-  const heat = 1 - core.health / coreHealth;
+  const heat = 1 - core.health / core.maxHealth;
   const ring = boss.volleys % 2 === 0;
   const count = ring ? 14 + 2 * Math.floor(heat * 3) : 5;
   const aim = Math.atan2(player.y - core.y, player.x - core.x);

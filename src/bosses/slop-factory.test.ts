@@ -24,17 +24,22 @@ function encounter(number = 20) {
   return { wave, player, core, boss, tick, hit };
 }
 
-test.each([20, 40])(
+test.each([
+  [20, 1],
+  [40, 2],
+  [60, 3],
+])(
   'wave %i lets the player choose either generator before the core',
-  (number) => {
+  (number, factor) => {
     const { wave, player, core, boss, hit } = encounter(number);
     expect(wave.enemies).toEqual([core, boss.left, boss.right]);
-    expect(boss.maxHealth).toBe(coreHealth + 2 * generatorHealth);
+    expect(boss.maxHealth).toBe((coreHealth + 2 * generatorHealth) * factor);
     for (const part of [boss.right, boss.left]) {
+      expect(part.health).toBe(generatorHealth * factor);
       player.x = part.x;
       expect(selectTarget(player, wave.enemies)).toBe(part);
       hit(core);
-      expect(core.health).toBe(coreHealth);
+      expect(core.health).toBe(coreHealth * factor);
       hit(part);
     }
     expect(wave.cleared).toBe(false);

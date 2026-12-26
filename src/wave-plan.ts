@@ -1,4 +1,9 @@
-import { campaignStage, wavesPerAct, type BossKind } from './campaign.ts';
+import {
+  campaignStage,
+  endlessTier,
+  wavesPerAct,
+  type BossKind,
+} from './campaign.ts';
 
 type Group =
   | 'dependency'
@@ -116,10 +121,13 @@ export function planWave(number: number): readonly Spawn[] {
 const spawnIntervals = [0.8, 0.7, 0.6, 0.5];
 
 export function spawnInterval(number: number) {
-  const act = Math.floor((number - 1) / wavesPerAct);
-  return spawnIntervals[Math.min(act, spawnIntervals.length - 1)];
+  const tier = endlessTier(number);
+  if (tier) return Math.max(35, 50 - 3 * (tier - 1)) / 100;
+  return spawnIntervals[Math.floor((number - 1) / wavesPerAct)];
 }
 
 export function activeLimit(number: number) {
-  return Math.min(10, 5 + Math.floor(Math.max(0, number - 6) / 3));
+  const tier = endlessTier(number);
+  if (tier) return Math.min(14, 9 + tier);
+  return 5 + Math.floor(Math.max(0, number - 6) / 3);
 }

@@ -20,7 +20,7 @@ function nearestWounded(patch: Enemy, enemies: Enemy[]) {
 }
 
 export function updatePolyfills(wave: Wave, seconds: number, node?: Enemy) {
-  const { enemies, routes } = wave;
+  const { enemies, routes, enemySpeed } = wave;
   for (let i = enemies.length - 1; i >= 0; i--) {
     const patch = enemies[i];
     if (patch.kind !== 'polyfill') continue;
@@ -36,7 +36,7 @@ export function updatePolyfills(wave: Wave, seconds: number, node?: Enemy) {
     const dx = point.x - patch.x;
     const dy = point.y - patch.y;
     const distance = Math.hypot(dx, dy);
-    const travel = speed * seconds;
+    const travel = speed * enemySpeed * seconds;
     if (point === target && distance <= target.radius + patch.radius + travel) {
       target.health = Math.min(target.maxHealth, target.health + repair);
       target.healed = 0.45;

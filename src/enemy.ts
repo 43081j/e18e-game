@@ -178,6 +178,7 @@ export function moveEnemy(
   player: Player,
   seconds: number,
   routes?: Routes,
+  speedFactor = 1,
 ) {
   enemy.healed = Math.max(0, enemy.healed - seconds);
   enemy.flash = Math.max(0, enemy.flash - seconds);
@@ -217,7 +218,7 @@ export function moveEnemy(
   const distance = Math.hypot(dx, dy);
   if (distance <= stop) return;
 
-  const travel = Math.min(speed * seconds, distance - stop);
+  const travel = Math.min(speed * speedFactor * seconds, distance - stop);
   if (travel === distance) {
     enemy.x = target.x;
     enemy.y = target.y;
