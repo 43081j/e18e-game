@@ -318,6 +318,23 @@ function resume() {
   if (document.hidden) pause();
 }
 
+// Request fullscreen during the tap, while the browser still grants activation.
+function enterFullscreen() {
+  if (
+    !document.fullscreenEnabled ||
+    document.fullscreenElement ||
+    !matchMedia('(pointer: coarse) and (display-mode: browser)').matches
+  )
+    return;
+  document.documentElement
+    .requestFullscreen({ navigationUI: 'hide' })
+    .catch(() => {
+      // The browser can decline fullscreen. Keep playing in the current viewport.
+    });
+}
+
+menu.addEventListener('submit', enterFullscreen);
+gameOver.addEventListener('submit', enterFullscreen);
 menu.addEventListener('cancel', (event) => event.preventDefault());
 menu.addEventListener('close', resume);
 pauseButton.addEventListener('click', pause);
