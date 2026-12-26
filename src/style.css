@@ -1001,6 +1001,17 @@ meter::-moz-meter-bar {
   background: #101019;
 }
 
+@media (pointer: coarse) {
+  html,
+  body,
+  dialog::backdrop {
+    touch-action: none;
+  }
+  dialog {
+    touch-action: pan-y;
+  }
+}
+
 @media (pointer: coarse) and (orientation: landscape) {
   body {
     --left: env(safe-area-inset-left);
