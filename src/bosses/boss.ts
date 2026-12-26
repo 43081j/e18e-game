@@ -28,7 +28,7 @@ export function updateBoss(
   }
   if (boss.name === 'CVE')
     return updateCve(leader, boss, wave, player, seconds, cleaned);
-  if (boss.name === 'Node.js 0.8')
+  if (boss.name === 'Node.js 0.4')
     return updateNode(leader, boss, wave, player, seconds, cleaned);
   return updateFolder(leader, boss, wave, player, seconds, cleaned);
 }

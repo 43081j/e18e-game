@@ -26,7 +26,7 @@ export const nodeActions: readonly NodeAction[] = [
 ];
 
 export interface NodeBoss extends BaseBoss {
-  name: 'Node.js 0.8';
+  name: 'Node.js 0.4';
   age: number;
   attack: number;
   remaining: number;
@@ -38,7 +38,7 @@ export interface NodeBoss extends BaseBoss {
 
 export function createNodeBoss(): NodeBoss {
   return {
-    name: 'Node.js 0.8',
+    name: 'Node.js 0.4',
     maxHealth: nodeHealth,
     intro: 1.3,
     age: 0,

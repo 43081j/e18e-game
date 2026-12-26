@@ -456,7 +456,7 @@ const drawFrame = (time: number) => {
   drawLights(context, time);
   if (leader?.boss?.name === 'node_modules')
     drawShockwave(context, leader, leader.boss);
-  if (leader?.boss?.name === 'Node.js 0.8')
+  if (leader?.boss?.name === 'Node.js 0.4')
     drawDust(context, leader, leader.boss);
   if (leader?.boss?.name === 'CVE') drawCorruption(context, leader.boss);
   drawHearts(context, hearts);

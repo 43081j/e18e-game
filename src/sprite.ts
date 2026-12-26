@@ -176,10 +176,10 @@ enemy('node_modules', () => {
     folder.radius -= 3;
   }
 });
-enemy('Node.js 0.8', () => {
+enemy('Node.js 0.4', () => {
   const node = createEnemy(36, 36, 'node');
   const boss = node.boss;
-  if (boss?.name !== 'Node.js 0.8') return;
+  if (boss?.name !== 'Node.js 0.4') return;
   drawEnemy(tile('Walk', 72), node);
   boss.remaining = 0.4;
   drawEnemy(tile('Slam', 72), node);
